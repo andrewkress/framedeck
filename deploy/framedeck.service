@@ -1,0 +1,28 @@
+[Unit]
+Description=FrameDeck framebuffer dashboard
+After=local-fs.target
+StartLimitIntervalSec=0
+
+[Service]
+User=framedeck
+Group=framedeck
+SupplementaryGroups=video
+EnvironmentFile=-/etc/framedeck/framedeck.env
+Environment=PYTHONPATH=/opt/framedeck/src
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OPENBLAS_NUM_THREADS=1
+CacheDirectory=framedeck
+CacheDirectoryMode=0700
+ExecStartPre=/usr/bin/test -c /dev/fb1
+ExecStart=/usr/bin/python3 -m framedeck --config /etc/framedeck/config.yaml
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

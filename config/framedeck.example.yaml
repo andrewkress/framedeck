@@ -1,0 +1,35 @@
+version: 1
+timezone: America/Chicago
+theme: legacy
+display:
+  backend: framebuffer
+  device: /dev/fb1
+  width: 480
+  height: 320
+  format: rgb565
+cache_dir: /var/cache/framedeck
+plugins:
+  weather:
+    provider: nws
+    location_name: Chicago
+    latitude: 41.8781
+    longitude: -87.6298
+    user_agent: "FrameDeck/0.1 (replace-me@example.org)"
+  clock:
+    world_zones: [Europe/London, Asia/Tokyo]
+  system:
+    disk_path: /
+slides:
+  - {id: weather.current, duration_seconds: 18, refresh_seconds: 600}
+  - {id: weather.hourly, duration_seconds: 18, refresh_seconds: 600}
+  - {id: weather.daily, duration_seconds: 18, refresh_seconds: 600}
+  - id: weather.alerts
+    duration_seconds: 18
+    refresh_seconds: 600
+    visible_when: always
+    interrupt:
+      severity: [Severe, Extreme]
+      priority: 100
+  - {id: clock.local, duration_seconds: 10, refresh_seconds: 60}
+  - {id: clock.world, duration_seconds: 10, refresh_seconds: 60}
+  - {id: system.summary, duration_seconds: 12, refresh_seconds: 5}

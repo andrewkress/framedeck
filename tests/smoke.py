@@ -1,0 +1,57 @@
+"""Opt-in, accelerated full demo rotation through the real scheduler and writer."""
+
+import time, threading, statistics
+from framedeck.config import load
+from framedeck.runtime.engine import Engine
+from framedeck.__main__ import run
+from framedeck.display import encode
+from timeit import repeat
+from PIL import Image
+
+cfg = load("config/framedeck.example.yaml")
+for s in cfg["slides"]:
+    s["duration_seconds"] = 1
+stop = threading.Event()
+engine = Engine(cfg, True, encode)
+
+
+class Sink:
+    def __init__(self):
+        self.order = []
+
+    def show(self, frame):
+        assert len(frame) == 307200
+        for key, (_, data) in list(engine.frames.items()):
+            if frame == data:
+                self.order.append(key)
+                print(key, flush=True)
+                break
+        if len(self.order) == 8:
+            stop.set()
+
+
+sink = Sink()
+timer = threading.Timer(15, stop.set)
+timer.start()
+try:
+    run(engine, sink, False, stop)
+finally:
+    engine.close()
+    timer.cancel()
+assert sink.order == list(engine.views) + ["weather.current"], sink.order
+img = Image.open("tests/golden/current.png")
+print(
+    "median encode ms",
+    statistics.median(repeat(lambda: encode(img), number=10, repeat=5)) * 100,
+)
+cfg["slides"] = cfg["slides"][-1:]
+cfg["slides"][0]["refresh_seconds"] = 1
+e = Engine(cfg, False)
+try:
+    for i in range(40):
+        f = e.tick()
+        time.sleep(0.05)
+    print("live metrics fields:", list(e.samples["metrics"].payload["metrics"]))
+    assert e.samples["metrics"].payload["metrics"]["cpu"] is not None and f is not None
+finally:
+    e.close()

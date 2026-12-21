@@ -1,0 +1,102 @@
+{
+  "fetched_at": "2026-12-18T14:00:00-06:00",
+  "timezone": "America/Chicago",
+  "station_name": "Demo station",
+  "observation": {
+    "temperature": {
+      "value": -4.0
+    },
+    "textDescription": "Partly Cloudy",
+    "relativeHumidity": {
+      "value": 62
+    },
+    "windSpeed": {
+      "value": 12.0
+    },
+    "windDirection": {
+      "value": 290
+    }
+  },
+  "hourly": [
+    {
+      "startTime": "2026-12-18T14:00:00-06:00",
+      "temperature": 25,
+      "shortForecast": "Partly Cloudy",
+      "probabilityOfPrecipitation": {
+        "value": 10
+      },
+      "windSpeed": "10 mph"
+    },
+    {
+      "startTime": "2026-12-18T15:00:00-06:00",
+      "temperature": 22,
+      "shortForecast": "Snow Showers",
+      "probabilityOfPrecipitation": {
+        "value": 10
+      }
+    },
+    {
+      "startTime": "2026-12-18T16:00:00-06:00",
+      "temperature": 20,
+      "shortForecast": "Cloudy",
+      "probabilityOfPrecipitation": {
+        "value": 20
+      }
+    },
+    {
+      "startTime": "2026-12-18T17:00:00-06:00",
+      "temperature": 18,
+      "shortForecast": "Clear",
+      "probabilityOfPrecipitation": {
+        "value": 30
+      }
+    },
+    {
+      "startTime": "2026-12-18T18:00:00-06:00",
+      "temperature": 16,
+      "shortForecast": "Sunny",
+      "probabilityOfPrecipitation": {
+        "value": 40
+      }
+    },
+    {
+      "startTime": "2026-12-18T19:00:00-06:00",
+      "temperature": 14,
+      "shortForecast": "Mostly Cloudy",
+      "probabilityOfPrecipitation": {
+        "value": 50
+      }
+    }
+  ],
+  "daily": [
+    {
+      "name": "Today",
+      "isDaytime": true,
+      "startTime": "2026-12-18T06:00:00-06:00",
+      "temperature": 28,
+      "shortForecast": "Partly Cloudy"
+    },
+    {
+      "name": "Tonight",
+      "isDaytime": false,
+      "temperature": 16,
+      "shortForecast": "Mostly Cloudy",
+      "startTime": "2026-12-18T18:00:00-06:00"
+    },
+    {
+      "name": "Friday",
+      "isDaytime": true,
+      "startTime": "2026-12-19T06:00:00-06:00",
+      "temperature": 31,
+      "shortForecast": "Sunny"
+    },
+    {
+      "name": "Friday Night",
+      "isDaytime": false,
+      "temperature": 19,
+      "shortForecast": "Clear",
+      "startTime": "2026-12-19T18:00:00-06:00"
+    }
+  ],
+  "alerts": []
+}

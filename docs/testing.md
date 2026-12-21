@@ -1,0 +1,29 @@
+# Testing strategy
+
+Run from the project root with the dependencies in README.md.
+
+```sh
+PYTHONPATH=src python3 -m unittest discover -s tests
+PYTHONPATH=src python3 tests/smoke.py
+systemd-analyze verify deploy/framedeck.service
+```
+
+The smoke test runs one accelerated demo rotation with an in-memory writer, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and demo.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
+
+## Automated checks
+
+- Load the example and negative cases for YAML types, zones, IDs, unknown providers, missing environment variables and nonpositive intervals. Verify disabled plugins never initialize.
+- Advance fake monotonic time through rotation, independently due sources, shared-source coalescing, clock corrections, DST, hidden views, ties, duplicate events, expiry, preemption and resumption. Block a fake provider while asserting other slides still advance on time.
+- Simulate timeouts, throttling, bad JSON, partial station failure, disk errors, corrupt caches, location changes and offline restarts. Verify last-good values and timestamps survive. Test empty, missing, stale and expired alerts separately. Inject exceptions in initialization, fetch, state and render.
+- Test clock zones and system metrics from synthetic Linux file samples, including CPU counter resets and absent thermal sensors. Run demo twice with frozen time and verify identical PNGs and untouched live cache.
+- Compare packed bytes with an independent scalar implementation of legacy rounding over all channel values and random pixels. Red, green and blue must yield hex 00 f8, e0 07 and 1f 00. Test padded stride, nonzero offsets, undersized maps and invalid bitfields with guarded memory. Assert one writer, bounded queues and cleanup on shutdown.
+
+## Visual migration gate
+
+Before moving drawing code, load the legacy module read-only without calling main. Pass synthetic configuration, fixed data and a fixed aware datetime to render for pages 0–3. Pin process timezone, locale, Pillow and DejaVu font versions. Save reviewed PNGs under tests/golden/. Include clear and crowded alerts, long labels, missing observations, wind units and missing nights. Require pixel equality in the pinned environment. Review difference images for intentional changes such as unknown alert status. Never auto-approve new baselines.
+
+## Pi acceptance
+
+On the target Pi, run one writer at a time. Compare identical alternating demo pages under legacy and FrameDeck over at least 30 transitions. Record median and p95 render, encode and mmap-copy times separately, CPU and peak RSS. Use external video to measure first-to-last visible row changes. Verify colors, orientation, clipping and absence of incremental Python row writes. Report residual sweep separately from software speedup.
+
+Cold boot through systemd without a desktop, first with no network or cache, then with a populated cache. Restore connectivity, verify refresh and interrupt behavior, restart and stop cleanly. Run overnight and check memory, missed deadlines, cache growth and journal errors. Record hardware results before release.

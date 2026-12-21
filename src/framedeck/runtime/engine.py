@@ -1,0 +1,176 @@
+import logging, time, random
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
+from ..contracts import Snapshot
+from ..plugins.nws import Retry
+from ..plugins.weather import validate
+from ..registry import discover
+from ..ui import ImageDraw, font, YELLOW
+from .cache import Cache
+from .scheduler import Rotation
+
+
+class Engine:
+    def __init__(self, cfg, demo, prepare=lambda image: image):
+        self.demo = demo
+        self.zone = ZoneInfo(cfg["timezone"])
+        self.start = time.monotonic()
+        self.prepare = prepare
+        self.plugins, self.providers = discover(cfg, demo)
+        self.cache = Cache(cfg)
+        self.views = {}
+        self.period = {}
+        self.samples = {}
+        self.failed = set()
+        self.rotation = Rotation(cfg["slides"])
+        self.jobs = {}
+        self.frames = {}
+        self.keys = {}
+        self.due = {}
+        self.attempt = {}
+        self.pools = {
+            k: ThreadPoolExecutor(1, thread_name_prefix=k)
+            for k in ["weather", "system", "render"]
+        }
+        for s in cfg["slides"]:
+            name, view = s["id"].split(".")
+            if name not in self.plugins:
+                continue
+            plugin = self.plugins[name]
+            try:
+                sources = plugin.sources(view)
+            except Exception as exc:
+                logging.error("%s sources: %s", name, type(exc).__name__)
+                continue
+            self.views[s["id"]] = (plugin, view, s, sources)
+            for source in sources:
+                self.period[source] = min(
+                    self.period.get(source, float("inf")), s["refresh_seconds"]
+                )
+                self.due[source] = 0
+                if not demo and name == "weather":
+                    cached = self.cache.read(source)
+                    if cached:
+                        self.samples[source] = cached
+
+        # Fixtures are already in memory. Publish them before rendering the first frame.
+        if demo:
+            for source, period in self.period.items():
+                name = "system" if source == "metrics" else "weather"
+                self.samples[source] = self.fetch(name, source, self.wall(self.start))
+                self.due[source] = self.start + period
+
+    def wall(self, mono):
+        if not self.demo:
+            return datetime.now(self.zone)
+        return (
+            datetime.fromisoformat("2026-12-18T14:00:00-06:00")
+            + timedelta(seconds=mono - self.start)
+        ).astimezone(self.zone)
+
+    def fetch(self, name, source, now):
+        payload = self.providers[name].fetch(source, now)
+        if name == "weather":
+            validate(source, payload)
+        sample = Snapshot(payload, (now if self.demo else datetime.now(timezone.utc)))
+        if name == "weather" and not self.demo:
+            self.cache.write(source, sample)
+        return sample
+
+    def refresh(self, mono, now):
+        for source, period in self.period.items():
+            if source in self.jobs:
+                future = self.jobs[source]
+                if not future.done():
+                    continue
+                del self.jobs[source]
+                delay = period
+                try:
+                    self.samples[source] = future.result()
+                    self.failed.discard(source)
+                    self.attempt[source] = 0
+                except Exception as exc:
+                    self.failed.add(source)
+                    logging.warning("%s refresh: %s", source, type(exc).__name__)
+                    n = self.attempt.get(source, 0)
+                    if isinstance(exc, Retry):
+                        if n < 2:
+                            delay = (2, 8)[n] + random.random()
+                            self.attempt[source] = n + 1
+                        else:
+                            self.attempt[source] = 0
+                        delay = max(delay, exc.delay)
+                self.due[source] = mono + delay
+            if mono >= self.due[source]:
+                name = "system" if source == "metrics" else "weather"
+                self.jobs[source] = self.pools[name].submit(
+                    self.fetch, name, source, now
+                )
+
+    def render(self, key, samples, stale, now):
+        plugin, view, s, sources = self.views[key]
+        data = {"stale": stale}
+        if samples:
+            data["fetched_at"] = min(a.fetched for a in samples).isoformat()
+            for a in samples:
+                data.update(a.payload)
+        state = plugin.state(view, data, now, s)
+        image = plugin.render(view, data, now)
+        if image.mode != "RGB" or image.size != (480, 320):
+            raise ValueError("invalid frame")
+        if stale:
+            ImageDraw.Draw(image).text(
+                (330, 300), "STALE", anchor="ra", fill=YELLOW, font=font(10, True)
+            )
+        return state, self.prepare(image)
+
+    def tick(self):
+        mono = time.monotonic()
+        now = self.wall(mono)
+        self.refresh(mono, now)
+        states = {}
+        for key, (_, view, s, sources) in self.views.items():
+            samples = tuple(self.samples[x] for x in sources if x in self.samples)
+            stale = any(
+                x in self.samples
+                and (
+                    x in self.failed
+                    or now.timestamp() - self.samples[x].fetched.timestamp()
+                    > self.period[x] + 1
+                )
+                for x in sources
+            )
+            cadence = 60 if sources else s["refresh_seconds"]
+            stamp = (
+                int(now.timestamp() // cadence),
+                tuple(a.fetched for a in samples),
+                stale,
+            )
+            if key in self.jobs and self.jobs[key].done():
+                try:
+                    self.frames[key] = self.jobs[key].result()
+                except Exception as exc:
+                    logging.error("%s render: %s", key, type(exc).__name__)
+                del self.jobs[key]
+            if key in self.frames:
+                state = self.frames[key][0]
+                if state.expires <= now.timestamp():
+                    del self.frames[key]
+                    self.keys.pop(key, None)
+                elif view != "alerts" or self.keys[key][1:] == stamp[1:]:
+                    states[key] = state
+            if self.keys.get(key) != stamp and key not in self.jobs:
+                if view == "alerts" and key not in states:
+                    self.frames.pop(key, None)
+                self.keys[key] = stamp
+                self.jobs[key] = self.pools["render"].submit(
+                    self.render, key, samples, stale, now
+                )
+
+        selected = self.rotation.select(mono, states)
+        return self.frames[selected][1] if selected else None
+
+    def close(self):
+        for pool in self.pools.values():
+            pool.shutdown(wait=False, cancel_futures=True)

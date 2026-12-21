@@ -1,0 +1,32 @@
+import json, logging
+from pathlib import Path
+from .plugins.local import Linux, Local
+from .plugins.weather import Weather
+from .plugins.nws import NWS
+
+
+class Demo:
+    def __init__(self):
+        self.data = json.loads(Path(__file__).with_name("demo.json").read_text())
+
+    def fetch(self, source, now):
+        if source == "metrics":
+            return {"metrics": dict(cpu=23, memory=47, disk=36, temp=52, uptime=201660)}
+        return {key: self.data[key] for key in (source, "timezone", "station_name")}
+
+
+def discover(cfg, demo):
+    plugins = {}
+    providers = {}
+    for name in {s["id"].split(".")[0] for s in cfg["slides"]}:
+        try:
+            options = {**cfg["plugins"][name], "timezone": cfg["timezone"]}
+            plugins[name] = (Weather if name == "weather" else Local)(options)
+            if name == "weather":
+                providers[name] = Demo() if demo else NWS(options)
+            if name == "system":
+                providers[name] = Demo() if demo else Linux(options["disk_path"])
+        except Exception as exc:
+            plugins.pop(name, None)
+            logging.error("%s initialization: %s", name, type(exc).__name__)
+    return plugins, providers

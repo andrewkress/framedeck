@@ -1,6 +1,6 @@
 # Moon, daylight and space weather
 
-[Roadmap](../../ROADMAP.md) · Later release · design only
+[Roadmap](../../ROADMAP.md) · Implemented · Pi acceptance pending
 
 Combine lunar phase, local sunrise and sunset with a separately timestamped space-weather reading.
 
@@ -14,12 +14,14 @@ Follow the [plugin contract](../plugins.md). Add a synthetic fixture, a reviewed
 
 ## Acceptance checks
 
-- [ ] Check known dates against reviewed reference values, including a DST transition and a polar day with no sunset.
-- [ ] Invalidate daylight at local midnight and after location changes.
-- [ ] Simulate an expired space-weather reading and confirm lunar and solar fields remain usable.
+- [x] Check known dates against reviewed reference values, including a DST transition and a polar day with no sunset.
+- [x] Invalidate daylight at local midnight and after location changes.
+- [x] Simulate an expired space-weather reading and confirm lunar and solar fields remain usable.
 
 Use the [testing guide](../testing.md). Record the revision, environment and observed outcomes before checking off any result.
 
 ## Decision
 
-Choose a space-weather measure, its source, units and acceptable age before labeling the panel.
+Use the unitless NOAA SWPC estimated planetary Kp index with a five-minute poll and 15-minute freshness limit. See [configuration](../../README.md#space-weather). The local Sun and Moon model avoids an extra dependency, remote requests for coordinates and ephemeris downloads. The tradeoff is approximate timing and illumination.
+
+On the Linux development host, the implementation based on 5acb68e passed 24 tests and an eight-slide in-memory rotation. The public NOAA response parsed successfully. The device display and Pi performance remain untested.

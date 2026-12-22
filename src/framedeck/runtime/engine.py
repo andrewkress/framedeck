@@ -3,8 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from ..contracts import Snapshot
-from ..plugins.nws import Retry
-from ..plugins.weather import validate
+from ..http import Retry
 from ..registry import discover
 from ..ui import ImageDraw, font, YELLOW
 from .cache import Cache
@@ -19,6 +18,14 @@ class Engine:
         self.prepare = prepare
         self.plugins, self.providers = discover(cfg, demo)
         self.cache = Cache(cfg)
+        self.caches = {"weather": self.cache}
+        if "astronomy" in self.providers:
+            self.caches["astronomy"] = Cache(
+                cfg,
+                [1, "noaa", "planetary_k_index_1m"],
+                self.providers["astronomy"].validate,
+            )
+        self.owners = {}
         self.views = {}
         self.period = {}
         self.samples = {}
@@ -31,7 +38,7 @@ class Engine:
         self.attempt = {}
         self.pools = {
             k: ThreadPoolExecutor(1, thread_name_prefix=k)
-            for k in ["weather", "system", "render"]
+            for k in [*self.providers, "render"]
         }
         for s in cfg["slides"]:
             name, view = s["id"].split(".")
@@ -45,19 +52,20 @@ class Engine:
                 continue
             self.views[s["id"]] = (plugin, view, s, sources)
             for source in sources:
+                self.owners[source] = name
                 self.period[source] = min(
                     self.period.get(source, float("inf")), s["refresh_seconds"]
                 )
                 self.due[source] = 0
-                if not demo and name == "weather":
-                    cached = self.cache.read(source)
+                if not demo and name in self.caches:
+                    cached = self.caches[name].read(source)
                     if cached:
                         self.samples[source] = cached
 
         # Fixtures are already in memory. Publish them before rendering the first frame.
         if demo:
             for source, period in self.period.items():
-                name = "system" if source == "metrics" else "weather"
+                name = self.owners[source]
                 self.samples[source] = self.fetch(name, source, self.wall(self.start))
                 self.due[source] = self.start + period
 
@@ -71,11 +79,19 @@ class Engine:
 
     def fetch(self, name, source, now):
         payload = self.providers[name].fetch(source, now)
-        if name == "weather":
-            validate(source, payload)
+        if name in self.caches:
+            self.caches[name].validate(source, payload)
         sample = Snapshot(payload, (now if self.demo else datetime.now(timezone.utc)))
-        if name == "weather" and not self.demo:
-            self.cache.write(source, sample)
+        if source == "planetary_kp" and source in self.samples:
+            previous = self.samples[source]
+            if (
+                payload[source]["as_of"]
+                < previous.payload[source]["as_of"]
+                <= sample.fetched.timestamp()
+            ):
+                raise ValueError("older Kp estimate")
+        if name in self.caches and not self.demo:
+            self.caches[name].write(source, sample)
         return sample
 
     def refresh(self, mono, now):
@@ -103,7 +119,7 @@ class Engine:
                         delay = max(delay, exc.delay)
                 self.due[source] = mono + delay
             if mono >= self.due[source]:
-                name = "system" if source == "metrics" else "weather"
+                name = self.owners[source]
                 self.jobs[source] = self.pools[name].submit(
                     self.fetch, name, source, now
                 )
@@ -119,7 +135,7 @@ class Engine:
         image = plugin.render(view, data, now)
         if image.mode != "RGB" or image.size != (480, 320):
             raise ValueError("invalid frame")
-        if stale:
+        if stale and key != "astronomy.sky":
             ImageDraw.Draw(image).text(
                 (330, 300), "STALE", anchor="ra", fill=YELLOW, font=font(10, True)
             )
@@ -141,7 +157,7 @@ class Engine:
                 )
                 for x in sources
             )
-            cadence = 60 if sources else s["refresh_seconds"]
+            cadence = 60 if sources or key == "astronomy.sky" else s["refresh_seconds"]
             stamp = (
                 int(now.timestamp() // cadence),
                 tuple(a.fetched for a in samples),

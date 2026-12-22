@@ -1,6 +1,6 @@
 # RSS headlines
 
-[Roadmap](../../ROADMAP.md) · Later release · design only
+[Roadmap](../../ROADMAP.md) · RSS and Atom implemented · Pi acceptance pending
 
 Render three readable headlines with source and age. Keep the device free of article downloads.
 
@@ -14,12 +14,14 @@ Follow the [plugin contract](../plugins.md). Add a synthetic fixture, a reviewed
 
 ## Acceptance checks
 
-- [ ] Test duplicate items, absent dates, escaped markup, Unicode and a very long title.
-- [ ] Reject oversized or malformed XML and external entity resolution. A failed feed must leave healthy feeds visible.
-- [ ] Verify chronological ordering and that stale items retain source and age.
+- [x] Test duplicate items, absent dates, escaped markup, Unicode and a very long title.
+- [x] Reject oversized or malformed XML and external entity resolution. A failed feed must leave healthy feeds visible.
+- [x] Verify chronological ordering and that stale items retain source and age.
 
 Use the [testing guide](../testing.md). Record the revision, environment and observed outcomes before checking off any result.
 
 ## Decision
 
-How old may a headline be before it should disappear from rotation?
+Use a configurable 72-hour cutoff from publication or first observation for undated stories. The example polls NASA every 15 minutes. See the [setup guide](../../README.md#optional-news-headlines).
+
+The implementation based on b33f438 passed 23 tests and an eight-slide in-memory rotation on the Linux development host. NASA’s public feed yielded ten items. Malformed XML, retry handling and multi-feed recovery were tested with synthetic inputs. Physical Pi acceptance remains pending.

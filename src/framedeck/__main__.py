@@ -28,6 +28,7 @@ def export(engine, path):
                 samples,
                 any(x in engine.failed and x in engine.samples for x in sources),
                 now,
+                frozenset(engine.failed.intersection(sources)),
             )
         except Exception as exc:
             logging.error("%s export failed: %s", key, type(exc).__name__)

@@ -8,28 +8,41 @@ display:
   height: 320
   format: rgb565
 cache_dir: /var/cache/framedeck
+# Set enabled to false on a plugin or individual slide, then restart.
 plugins:
+  news:
+    enabled: false
+    max_age_hours: 72
+    feeds:
+      - label: NASA
+        url: https://www.nasa.gov/feed/
+        enabled: true
   weather:
+    enabled: true
     provider: nws
     location_name: Chicago
     latitude: 41.8781
     longitude: -87.6298
     user_agent: "FrameDeck/0.1 (replace-me@example.org)"
   clock:
+    enabled: true
     world_zones: [Europe/London, Asia/Tokyo]
   system:
+    enabled: true
     disk_path: /
 slides:
-  - {id: weather.current, duration_seconds: 18, refresh_seconds: 600}
-  - {id: weather.hourly, duration_seconds: 18, refresh_seconds: 600}
-  - {id: weather.daily, duration_seconds: 18, refresh_seconds: 600}
+  - {id: weather.current, enabled: true, duration_seconds: 18, refresh_seconds: 600}
+  - {id: weather.hourly, enabled: true, duration_seconds: 18, refresh_seconds: 600}
+  - {id: weather.daily, enabled: true, duration_seconds: 18, refresh_seconds: 600}
   - id: weather.alerts
+    enabled: true
     duration_seconds: 18
     refresh_seconds: 600
     visible_when: always
     interrupt:
       severity: [Severe, Extreme]
       priority: 100
-  - {id: clock.local, duration_seconds: 10, refresh_seconds: 60}
-  - {id: clock.world, duration_seconds: 10, refresh_seconds: 60}
-  - {id: system.summary, duration_seconds: 12, refresh_seconds: 5}
+  - {id: clock.local, enabled: true, duration_seconds: 10, refresh_seconds: 60}
+  - {id: clock.world, enabled: true, duration_seconds: 10, refresh_seconds: 60}
+  - {id: system.summary, enabled: true, duration_seconds: 12, refresh_seconds: 5}
+  - {id: news.headlines, enabled: true, duration_seconds: 15, refresh_seconds: 900}

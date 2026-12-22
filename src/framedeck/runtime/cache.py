@@ -7,9 +7,12 @@ from ..plugins.weather import validate
 
 
 class Cache:
-    def __init__(self, cfg):
+    def __init__(self, cfg, identity=None, validator=validate):
+        self.validate = validator
         w = cfg["plugins"].get("weather", {})
-        key = json.dumps([1, w.get("provider"), w.get("latitude"), w.get("longitude")])
+        key = json.dumps(
+            identity or [1, w.get("provider"), w.get("latitude"), w.get("longitude")]
+        )
         self.path = (
             Path(cfg["cache_dir"]).expanduser()
             / hashlib.sha256(key.encode()).hexdigest()[:24]
@@ -18,7 +21,7 @@ class Cache:
     def read(self, source):
         try:
             payload, stamp = json.loads((self.path / source).read_text())
-            validate(source, payload)
+            self.validate(source, payload)
             when = datetime.fromisoformat(stamp)
             if when.tzinfo:
                 return Snapshot(payload, when)

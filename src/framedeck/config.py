@@ -1,3 +1,4 @@
+from urllib.parse import urlsplit
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import yaml
@@ -5,6 +6,7 @@ import yaml
 VIEWS = {
     "weather": ["current", "hourly", "daily", "alerts"],
     "clock": ["local", "world"],
+    "news": ["headlines"],
     "system": ["summary"],
 }
 
@@ -28,6 +30,12 @@ def positive(x):
     return type(x) is int and x > 0
 
 
+def enabled(settings, path):
+    flag = settings.get("enabled", True)
+    check(type(flag) is bool, path + ".enabled (use true or false)")
+    return flag
+
+
 def load(path):
     cfg = yaml.safe_load(Path(path).read_text())
     fields(cfg, "version timezone theme display cache_dir plugins slides")
@@ -42,10 +50,50 @@ def load(path):
     )
     check(isinstance(cfg["cache_dir"], str) and isinstance(d["device"], str), "paths")
     p = cfg["plugins"]
-    fields(p, "", "weather clock system")
+    fields(p, "", " ".join(VIEWS))
+    for name, settings in p.items():
+        check(isinstance(settings, dict), name)
+        enabled(settings, name)
+    if "news" in p:
+        news = p["news"]
+        fields(news, "feeds", "enabled max_age_hours")
+        check(positive(news.get("max_age_hours", 72)), "news.max_age_hours")
+        feeds = news["feeds"]
+        check(
+            isinstance(feeds, list) and 1 <= len(feeds) <= 8,
+            "news.feeds (one to eight)",
+        )
+        seen_urls = set()
+        for feed in feeds:
+            fields(feed, "label url", "enabled")
+            enabled(feed, "news feed")
+            label, url = feed["label"], feed["url"]
+            check(
+                isinstance(label, str)
+                and label.strip()
+                and label.isprintable()
+                and len(label) <= 40,
+                "news feed label",
+            )
+            check(
+                isinstance(url, str)
+                and len(url) <= 2048
+                and not any(c.isspace() for c in url),
+                "news feed URL",
+            )
+            parts = urlsplit(url)
+            check(
+                parts.scheme == "https"
+                and parts.hostname
+                and parts.username is None
+                and not parts.fragment
+                and url not in seen_urls,
+                "unique HTTPS news feed URL",
+            )
+            seen_urls.add(url)
     if "weather" in p:
         w = p["weather"]
-        fields(w, "provider location_name latitude longitude user_agent")
+        fields(w, "provider location_name latitude longitude user_agent", "enabled")
         check(
             w["provider"] == "nws"
             and -90 <= w["latitude"] <= 90
@@ -60,24 +108,37 @@ def load(path):
             "weather labels",
         )
     if "clock" in p:
-        fields(p["clock"], "world_zones")
+        fields(p["clock"], "world_zones", "enabled")
         zones = p["clock"]["world_zones"]
-        check(isinstance(zones, list) and 1 <= len(zones) <= 4, "world_zones (maximum four)")
+        check(
+            isinstance(zones, list) and 1 <= len(zones) <= 4,
+            "world_zones (maximum four)",
+        )
         for zone in zones:
             ZoneInfo(zone)
     if "system" in p:
-        fields(p["system"], "disk_path")
+        fields(p["system"], "disk_path", "enabled")
         check(isinstance(p["system"]["disk_path"], str), "disk_path")
+    active = []
     seen = set()
     check(isinstance(cfg["slides"], list) and cfg["slides"], "slides")
     for s in cfg["slides"]:
-        fields(s, "id duration_seconds refresh_seconds", "visible_when interrupt")
+        fields(
+            s, "id duration_seconds refresh_seconds", "visible_when interrupt enabled"
+        )
         key = s["id"]
         check(
             key in {f"{k}.{v}" for k in p for v in VIEWS[k]} and key not in seen,
             "slide " + str(key),
         )
         seen.add(key)
+        if enabled(s, key) and p[key.split(".")[0]].get("enabled", True):
+            if key == "news.headlines":
+                check(
+                    any(feed.get("enabled", True) for feed in p["news"]["feeds"]),
+                    "news (enable at least one feed)",
+                )
+            active.append(s)
         check(
             positive(s["duration_seconds"]) and positive(s["refresh_seconds"]),
             key + " timing",
@@ -100,4 +161,6 @@ def load(path):
                 <= set("Extreme Severe Moderate Minor Unknown".split()),
                 key + " interrupt",
             )
+    check(active, "slides (enable at least one slide and its plugin)")
+    cfg["slides"] = active
     return cfg

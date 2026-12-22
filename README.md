@@ -1,6 +1,6 @@
 # FrameDeck v0.1
 
-FrameDeck defaults to seven 480×320 slides on a Linux RGB565 framebuffer. The weather plugin uses the National Weather Service for current conditions, six hourly periods, daily highs and lows, and local alerts. The clock shows local time and up to four world cities. The system monitor samples CPU, memory, disk, temperature and uptime. An optional eighth slide shows MLB games.
+FrameDeck defaults to seven 480×320 slides on a Linux RGB565 framebuffer. The weather plugin uses the National Weather Service for current conditions, six hourly periods, daily highs and lows, and local alerts. The clock shows local time and up to four world cities. The system monitor samples CPU, memory, disk, temperature and uptime. Optional NFL and MLB scoreboards can run independently or together.
 
 ## Try the demo
 
@@ -22,6 +22,34 @@ Demo uses a fixed Chicago weather fixture, synthetic system metrics and a clock 
 Use the [example YAML](config/framedeck.example.yaml) as a template. Set `enabled: false` under any plugin to turn off all its slides. To keep the local clock and hide world clocks, leave the clock plugin on and set `enabled: false` only on the `clock.world` slide. Omitted switches default to true. Keep at least one slide active. Restart FrameDeck after editing the configuration.
 
 Disabled slides are excluded from rotation and new exports. Their settings are still validated. A source shared with another active slide can still refresh. For example, current weather uses hourly data even when the hourly screen is off. Disabling the whole weather plugin stops all NWS requests.
+
+### NFL scoreboard
+
+Enable `plugins.nfl.enabled` in a copy of the example. Leave `plugins.sports.enabled` off for NFL alone or enable both leagues. If upgrading an older configuration, copy the entire nfl block under plugins and the nfl.scores entry under slides. The slide has its own enable switch, duration and refresh interval. The example polls every five minutes.
+
+The offline demo uses synthetic Ravens (6), Chiefs (14) and Eagles (18) games. Preview both scoreboards without credentials from the project root.
+
+```sh
+mkdir -p exports
+sed -e '/^  sports:$/,+1s/enabled: false/enabled: true/' -e '/^  nfl:$/,+1s/enabled: false/enabled: true/' config/framedeck.example.yaml > exports/nfl-demo.yaml
+PYTHONPATH=src python3 -m framedeck --demo -c exports/nfl-demo.yaml --export exports/nfl
+```
+
+Open **exports/nfl/index.html**. Demo data covers only fixture teams.
+
+![Synthetic NFL scoreboard](tests/golden/nfl.png)
+
+Live NFL uses the [BALLDONTLIE NFL Games API](https://nfl.balldontlie.io/#get-all-games). Its free tier includes games. [Create a key](https://app.balldontlie.io/) and choose one to three distinct [team IDs](https://nfl.balldontlie.io/#get-all-teams). Keep the key outside YAML and version control. For a foreground run in Bash, enter it at the hidden prompt.
+
+```sh
+read -rsp 'NFL API key> ' BALLDONTLIE_API_KEY
+echo
+export BALLDONTLIE_API_KEY
+```
+
+For the installed service, use `sudoedit /etc/framedeck/framedeck.env` to add a line of the form `BALLDONTLIE_API_KEY=your-key`. Keep the file root-owned with mode 0600. Restart the service after updating the environment and configuration. Without the key, live NFL makes no request and reports MissingNFLKey in the journal. Cached games remain available with a stale indicator after a failed refresh.
+
+The adapter batches favorites from eight days ago through sixteen days ahead, including preseason and playoffs. It displays the provider's game status, local kickoff or final result. Scores are periodic snapshots and may be delayed. See [provider terms](https://www.balldontlie.io/terms).
 
 ### MLB scoreboard
 
@@ -46,10 +74,10 @@ The replaceable adapter uses the [MLB schedule endpoint](https://github.com/todd
 Copy [the example](config/framedeck.example.yaml) to config/framedeck.yaml. Replace the coordinates, location, timezone and placeholder contact in user_agent. Use a writable cache_dir such as ~/.cache/framedeck for a desktop user. Remove --demo and specify the private file for live data. Live PNG export waits for one fetch per source. The rotating dashboard refreshes in the background.
 
 - Version 1 supports the legacy theme and a fixed 480×320 canvas. Use display.backend **framebuffer** or **preview**. CLI preview and export override the device setting.
-- The ordered slides list enables views. Disable clock, sports and system for the original four pages. Copy legacy slide_seconds to each duration_seconds. Move framebuffer to display.device. Keep the original legacy/config.json private and unmodified.
+- The ordered slides list enables views. Disable clock, sports, nfl and system for the original four pages. Copy legacy slide_seconds to each duration_seconds. Move framebuffer to display.device. Keep the original legacy/config.json private and unmodified.
 - Positive integer duration_seconds sets time on screen. refresh_seconds controls data sampling even while hidden. Shared weather sources use the shortest requested interval. Clock refreshes align to wall time, so use 60 for minute precision. Set world_zones to one through four IANA zone names.
 - Weather alerts default to always visible. Use visible_when: active_alerts to show only unexpired alerts. Remove interrupt for strict rotation. Fresh matching events can interrupt once per revision per session. Stale reports never interrupt. This is a periodic information display and should not be relied on for emergency warnings.
-- NWS needs a contact user agent and a supported US location. No key is needed for these plugins. Keep future credentials in a restricted environment file outside the repository. Exported images and HTML can contain personal information.
+- NWS needs a contact user agent and a supported US location. Only the live NFL provider needs a key. Keep credentials in a restricted environment file outside the repository. Exported images and HTML can contain personal information.
 - CPU usage needs two samples. The first sample and missing temperature sensors show dashes. A live single-pass export has only one CPU sample.
 
 ## Run on the Pi

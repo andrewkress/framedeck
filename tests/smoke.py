@@ -14,6 +14,7 @@ from PIL import Image
 # Opt in only for this demo. The live sampling pass below enables Linux alone.
 raw = yaml.safe_load(Path("config/framedeck.example.yaml").read_text())
 raw["plugins"]["sports"]["enabled"] = True
+raw["plugins"]["nfl"]["enabled"] = True
 with TemporaryDirectory() as directory:
     path = Path(directory) / "demo.yaml"
     path.write_text(yaml.safe_dump(raw))

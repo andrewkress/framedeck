@@ -3,6 +3,7 @@ from pathlib import Path
 from .plugins.local import Linux, Local
 from .plugins.weather import Weather
 from .plugins.nws import NWS
+from .plugins.nfl import NFL
 from .plugins.sports import Sports, MLB
 
 
@@ -27,10 +28,13 @@ def discover(cfg, demo):
                 "clock": Local,
                 "system": Local,
                 "sports": Sports,
+                "nfl": Sports,
             }[name]
             plugins[name] = factory(options)
             if name == "sports":
                 providers[name] = MLB(options, demo)
+            if name == "nfl":
+                providers[name] = NFL(options, demo)
             if name == "weather":
                 providers[name] = Demo() if demo else NWS(options)
             if name == "system":

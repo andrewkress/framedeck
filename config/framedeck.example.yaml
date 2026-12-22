@@ -10,6 +10,11 @@ display:
 cache_dir: /var/cache/framedeck
 # Set enabled to false on a plugin or individual slide, then restart.
 plugins:
+  nfl:
+    enabled: false
+    league: NFL
+    provider: balldontlie  # Live only: set BALLDONTLIE_API_KEY outside YAML
+    team_ids: [6, 14, 18]  # Ravens, Chiefs, Eagles
   sports:
     enabled: false
     league: MLB
@@ -43,4 +48,5 @@ slides:
   - {id: clock.local, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: clock.world, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: system.summary, enabled: true, duration_seconds: 12, refresh_seconds: 5}
+  - {id: nfl.scores, enabled: true, duration_seconds: 15, refresh_seconds: 300}
   - {id: sports.scores, enabled: true, duration_seconds: 15, refresh_seconds: 300}

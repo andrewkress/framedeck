@@ -1,4 +1,4 @@
-"""Favorite-team scoreboard. Only the MLB adapter knows the schedule wire format."""
+"""Shared favorite-team scoreboard and MLB schedule adapter."""
 
 import json
 import time
@@ -140,9 +140,11 @@ def select_games(games, ids, now):
 class Sports:
     def __init__(self, options):
         self.ids = options["team_ids"]
+        self.league = options["league"]
+        self.source = {"MLB": "games", "NFL": "nfl_games"}[self.league]
 
     def sources(self, view):
-        return ("games",)
+        return (self.source,)
 
     def state(self, view, data, now, slide):
         return State()
@@ -150,11 +152,15 @@ class Sports:
     def render(self, view, data, now):
         img = Image.new("RGB", (480, 320), BG)
         d = ImageDraw.Draw(img)
-        header(d, {"location_name": "MLB scoreboard"}, "Favorite teams", "", now)
-        cards = select_games(data.get("games", []), self.ids, now)
+        header(
+            d, {"location_name": f"{self.league} scoreboard"}, "Favorite teams", "", now
+        )
+        cards = select_games(data.get(self.source, []), self.ids, now)
         if not cards:
             message = (
-                "No games in this window" if "games" in data else "Schedule unavailable"
+                "No games in this window"
+                if self.source in data
+                else "Schedule unavailable"
             )
             d.text((240, 169), message, font=font(18, True), anchor="mm", fill=MUTED)
         for i, game in enumerate(cards):
@@ -201,7 +207,9 @@ class Sports:
                 font=font(12),
                 fill=MUTED,
             )
-        d.text((18, 300), "MLB  /  AWAY · HOME", fill=MUTED, font=font(10, True))
+        d.text(
+            (18, 300), f"{self.league}  /  AWAY · HOME", fill=MUTED, font=font(10, True)
+        )
         if data.get("fetched_at"):
             updated = datetime.fromisoformat(data["fetched_at"]).astimezone(now.tzinfo)
             d.text(

@@ -1,6 +1,6 @@
 # Favorite-team scores and schedules
 
-[Roadmap](../../ROADMAP.md) · MLB implementation · Pi acceptance pending
+[Roadmap](../../ROADMAP.md) · MLB and NFL implementation · Pi acceptance pending
 
 Show one game per favorite team with opponent, start time or score and game status.
 
@@ -23,3 +23,7 @@ On the sports implementation based on 153160f, the Linux development host passed
 ## Decision
 
 MLB is first. The optional adapter uses a configurable five-minute default and honors Retry-After. See the [setup and data terms](../../README.md#mlb-scoreboard). No published quota is assumed.
+
+## NFL follow-up
+
+The NFL adapter uses the documented BALLDONTLIE Games endpoint with a separate switch and credentials. The synthetic fixture includes an in-progress game, a kickoff crossing UTC midnight and an overtime final. Check the [setup instructions](../../README.md#nfl-scoreboard) before authenticated testing. Confirm the live status display, provider timing and offline fallback on the Pi.

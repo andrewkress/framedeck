@@ -20,8 +20,10 @@ class Engine:
         self.plugins, self.providers = discover(cfg, demo)
         self.cache = Cache(cfg)
         self.caches = {"weather": self.cache}
-        if "sports" in self.plugins:
-            options = cfg["plugins"]["sports"]
+        for name in ("sports", "nfl"):
+            if name not in self.plugins:
+                continue
+            options = cfg["plugins"][name]
             identity = [
                 1,
                 options["provider"],
@@ -29,7 +31,7 @@ class Engine:
                 options["team_ids"],
                 cfg["timezone"],
             ]
-            self.caches["sports"] = Cache(cfg, identity, validate_scores)
+            self.caches[name] = Cache(cfg, identity, validate_scores)
         self.owners = {}
         self.views = {}
         self.period = {}

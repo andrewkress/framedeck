@@ -6,6 +6,7 @@ VIEWS = {
     "weather": ["current", "hourly", "daily", "alerts"],
     "clock": ["local", "world"],
     "sports": ["scores"],
+    "nfl": ["scores"],
     "system": ["summary"],
 }
 
@@ -53,12 +54,17 @@ def load(path):
     for name, settings in p.items():
         check(isinstance(settings, dict), name)
         enabled(settings, name)
-    if "sports" in p:
-        sport = p["sports"]
+    for name, league, provider in [
+        ("sports", "MLB", "mlb_stats"),
+        ("nfl", "NFL", "balldontlie"),
+    ]:
+        if name not in p:
+            continue
+        sport = p[name]
         fields(sport, "league provider team_ids", "enabled")
         check(
-            sport["league"] == "MLB" and sport["provider"] == "mlb_stats",
-            "sports provider or league",
+            sport["league"] == league and sport["provider"] == provider,
+            f"{name} provider or league",
         )
         ids = sport["team_ids"]
         check(
@@ -66,7 +72,7 @@ def load(path):
             and 1 <= len(ids) <= 3
             and all(positive(i) for i in ids)
             and len(set(ids)) == len(ids),
-            "sports.team_ids (one to three distinct positive integers)",
+            f"{name}.team_ids (one to three distinct positive integers)",
         )
     if "weather" in p:
         w = p["weather"]

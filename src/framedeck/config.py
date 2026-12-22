@@ -5,6 +5,7 @@ import yaml
 VIEWS = {
     "weather": ["current", "hourly", "daily", "alerts"],
     "clock": ["local", "world"],
+    "sports": ["scores"],
     "system": ["summary"],
 }
 
@@ -28,6 +29,12 @@ def positive(x):
     return type(x) is int and x > 0
 
 
+def enabled(settings, path):
+    flag = settings.get("enabled", True)
+    check(type(flag) is bool, path + ".enabled (use true or false)")
+    return flag
+
+
 def load(path):
     cfg = yaml.safe_load(Path(path).read_text())
     fields(cfg, "version timezone theme display cache_dir plugins slides")
@@ -42,10 +49,28 @@ def load(path):
     )
     check(isinstance(cfg["cache_dir"], str) and isinstance(d["device"], str), "paths")
     p = cfg["plugins"]
-    fields(p, "", "weather clock system")
+    fields(p, "", " ".join(VIEWS))
+    for name, settings in p.items():
+        check(isinstance(settings, dict), name)
+        enabled(settings, name)
+    if "sports" in p:
+        sport = p["sports"]
+        fields(sport, "league provider team_ids", "enabled")
+        check(
+            sport["league"] == "MLB" and sport["provider"] == "mlb_stats",
+            "sports provider or league",
+        )
+        ids = sport["team_ids"]
+        check(
+            isinstance(ids, list)
+            and 1 <= len(ids) <= 3
+            and all(positive(i) for i in ids)
+            and len(set(ids)) == len(ids),
+            "sports.team_ids (one to three distinct positive integers)",
+        )
     if "weather" in p:
         w = p["weather"]
-        fields(w, "provider location_name latitude longitude user_agent")
+        fields(w, "provider location_name latitude longitude user_agent", "enabled")
         check(
             w["provider"] == "nws"
             and -90 <= w["latitude"] <= 90
@@ -60,24 +85,32 @@ def load(path):
             "weather labels",
         )
     if "clock" in p:
-        fields(p["clock"], "world_zones")
+        fields(p["clock"], "world_zones", "enabled")
         zones = p["clock"]["world_zones"]
-        check(isinstance(zones, list) and 1 <= len(zones) <= 4, "world_zones (maximum four)")
+        check(
+            isinstance(zones, list) and 1 <= len(zones) <= 4,
+            "world_zones (maximum four)",
+        )
         for zone in zones:
             ZoneInfo(zone)
     if "system" in p:
-        fields(p["system"], "disk_path")
+        fields(p["system"], "disk_path", "enabled")
         check(isinstance(p["system"]["disk_path"], str), "disk_path")
+    active = []
     seen = set()
     check(isinstance(cfg["slides"], list) and cfg["slides"], "slides")
     for s in cfg["slides"]:
-        fields(s, "id duration_seconds refresh_seconds", "visible_when interrupt")
+        fields(
+            s, "id duration_seconds refresh_seconds", "visible_when interrupt enabled"
+        )
         key = s["id"]
         check(
             key in {f"{k}.{v}" for k in p for v in VIEWS[k]} and key not in seen,
             "slide " + str(key),
         )
         seen.add(key)
+        if enabled(s, key) and p[key.split(".")[0]].get("enabled", True):
+            active.append(s)
         check(
             positive(s["duration_seconds"]) and positive(s["refresh_seconds"]),
             key + " timing",
@@ -100,4 +133,6 @@ def load(path):
                 <= set("Extreme Severe Moderate Minor Unknown".split()),
                 key + " interrupt",
             )
+    check(active, "slides (enable at least one slide and its plugin)")
+    cfg["slides"] = active
     return cfg

@@ -1,6 +1,6 @@
 # Favorite-team scores and schedules
 
-[Roadmap](../../ROADMAP.md) · Later release · design only
+[Roadmap](../../ROADMAP.md) · MLB implementation · Pi acceptance pending
 
 Show one game per favorite team with opponent, start time or score and game status.
 
@@ -14,12 +14,12 @@ Follow the [plugin contract](../plugins.md). Add a synthetic fixture, a reviewed
 
 ## Acceptance checks
 
-- [ ] Replay a scheduled game, live score, overtime, postponement and final. Distinguish zero scores from missing values.
-- [ ] Verify local kickoff across midnight and retain announced results on timeout.
-- [ ] Check that two favorites in one game trigger only one request and one card.
+- [x] Replay a scheduled game, live score, extra innings, postponement and final. Distinguish zero scores from missing values.
+- [x] Verify local kickoff across midnight and retain announced results on timeout.
+- [x] Check that two favorites in one game trigger only one request and one card.
 
-Use the [testing guide](../testing.md). Record the revision, environment and observed outcomes before checking off any result.
+On the sports implementation based on 153160f, the Linux development host passed 21 tests and an eight-slide in-memory rotation. Synthetic fixtures covered the checks above. A historical MLB response for July 4–6, 2025 also produced two cards for three favorites. See the [testing guide](../testing.md). A live in-progress game and physical Pi remain untested.
 
 ## Decision
 
-Which league should be supported first, and what live refresh cadence does its provider permit?
+MLB is first. The optional adapter uses a configurable five-minute default and honors Retry-After. See the [setup and data terms](../../README.md#mlb-scoreboard). No published quota is assumed.

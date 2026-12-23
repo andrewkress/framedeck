@@ -23,6 +23,8 @@ The [astronomy slide](docs/roadmap/astronomy.md) follows weather alerts in the e
 
 Independent [MLB and NFL slides](docs/roadmap/sports.md) follow news. See [scoreboard configuration](README.md#optional-sports-scoreboards).
 
+[Standings](README.md#standings) support NFL and MLB groups, with optional additional pages.
+
 ## Later releases
 
 Add plugins individually with fixtures and provider reviews. Candidates include stock watchlists, CoinGecko cryptocurrency prices, ICS calendars and MQTT sensors or custom messages. Evaluate provider terms, credentials and rate limits before each integration. Expand framebuffer formats as additional devices become available.

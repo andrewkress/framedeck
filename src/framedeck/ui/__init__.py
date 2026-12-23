@@ -145,6 +145,20 @@ def footer(draw, fetched, zone=None):
 def deck_dots(draw, index, count):
     """Keep the original four-dot row centered at the same position."""
     # Leave room for the weather source and stale label on larger decks.
+    if count > 16:
+        # Up to 49 positions with all standings and all eight news feeds.
+        columns = (count + 1) // 2
+        spacing = min(9, 115 // (columns - 1))
+        size = min(5, spacing - 1)
+        for i in range(count):
+            row, col = divmod(i, columns)
+            x = 235 - (columns - 1) * spacing // 2 + col * spacing
+            y = 301 + row * 8
+            draw.ellipse(
+                (x, y, x + size - 1, y + size - 1),
+                fill=CYAN if i == index else (65, 82, 105),
+            )
+        return
     spacing = min(12, 110 // max(1, count - 1))
     span = (count - 1) * spacing
     left = min(243 - span // 2, 291 - span)

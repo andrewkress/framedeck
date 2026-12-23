@@ -27,6 +27,12 @@ plugins:
       - label: BBC World
         url: https://feeds.bbci.co.uk/news/world/rss.xml
         enabled: true
+  standings:
+    enabled: false
+    show_all: false  # Top eight unless overridden on a group
+    groups:
+      - NFC North
+      - {group: NFC, show_all: false}
   live:
     enabled: true  # Uses enabled scoreboards only
   nfl:
@@ -72,6 +78,7 @@ slides:
   - {id: nfl.scores, enabled: true, duration_seconds: 15, refresh_seconds: 300}
   # Poll more often near game time and while playing. Hidden between games.
   - {id: live.games, enabled: true, duration_seconds: 15, refresh_seconds: 60}
+  - {id: standings.table, enabled: true, duration_seconds: 15, refresh_seconds: 1800}
   - {id: clock.local, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: clock.world, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: system.summary, enabled: true, duration_seconds: 12, refresh_seconds: 5}

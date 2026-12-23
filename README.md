@@ -98,6 +98,36 @@ For an existing setup, copy the `live` plugin block and `live.games` slide from 
 
 The slide reuses each league's score request. With the example settings, polling accelerates from five minutes to one minute for that league during play and near a scheduled start (15 minutes before through one hour after). A scheduled time alone never activates the slide. The display uses provider updates and does not count down the game clock locally. A failed, overdue or unconfirmed cached feed cannot supply a live game. The slide disappears once no fresh games remain.
 
+### Standings
+
+Standings work independently of the scoreboards. Enable `plugins.standings` and include one `standings.table` entry under `slides`, as in the [example](config/framedeck.example.yaml). Each enabled group occupies one slide by default, in list order. Divisions show every team. Larger groups show the top eight. Use `show_all: true` to add pages of eight teams per group. A group setting overrides the plugin default.
+
+```yaml
+plugins:
+  standings:
+    enabled: true
+    show_all: false
+    groups:
+      - NFC North
+      - {group: NFC, show_all: true, duration_seconds: 20}
+      - NL Central
+      - {group: MLB, enabled: false}
+slides:
+  - {id: standings.table, duration_seconds: 15, refresh_seconds: 1800}
+```
+
+This example gives NFC North and NL Central one page each and the NFC two pages. Add these entries to your existing lists and restart FrameDeck. Each league refreshes once per interval regardless of its number of pages.
+
+| League | Conference or league within MLB | Division names |
+|---|---|---|
+| NFL | AFC, NFC | Append North, South, East or West to AFC or NFC |
+| MLB | AL, NL | Append East, Central or West to AL or NL |
+
+Use `NFL` or `MLB` for all teams in that sport. The unofficial [NFL](https://site.api.espn.com/apis/v2/sports/football/nfl/standings?type=2) and [MLB](https://site.api.espn.com/apis/v2/sports/baseball/mlb/standings?type=2) feeds require no credentials. Tables sort by regular-season winning percentage, counting an NFL tie as half a win. Equal percentages retain feed order. Ranks can differ from official playoff seeding and tiebreakers. DIFF is points or runs scored minus those allowed. The displayed year identifies the season.
+
+![NFC North with sample records](tests/golden/standings-north.png)
+![NFC top eight with sample records](tests/golden/standings-nfc.png)
+
 ### MLB scoreboard
 
 The example follows Milwaukee (158). Set `team_ids` to one through three distinct [MLB IDs](https://statsapi.mlb.com/api/v1/teams?sportId=1). The normal schedule spans yesterday through three days ahead. If empty, FrameDeck checks the next 120 days for upcoming games.

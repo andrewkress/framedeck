@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 VIEWS = {
+    "standings": ["table"],
     "live": ["games"],
     "sports": ["scores"],
     "nfl": ["scores"],
@@ -58,6 +59,39 @@ def load(path):
     for name, settings in p.items():
         check(isinstance(settings, dict), name)
         enabled(settings, name)
+    if "standings" in p:
+        from .plugins.standings import GROUPS
+
+        settings = p["standings"]
+        fields(settings, "groups", "enabled show_all")
+        check(type(settings.get("show_all", False)) is bool, "standings.show_all")
+        groups = settings["groups"]
+        check(
+            isinstance(groups, list) and 1 <= len(groups) <= len(GROUPS),
+            "standings.groups",
+        )
+        valid = {name.casefold(): name for name in GROUPS}
+        seen_groups = set()
+        normalized = []
+        for entry in groups:
+            entry = {"group": entry} if isinstance(entry, str) else entry
+            fields(entry, "group", "enabled show_all duration_seconds")
+            enabled(entry, "standings group")
+            check(
+                type(entry.get("show_all", False)) is bool, "standings group show_all"
+            )
+            check(
+                positive(entry.get("duration_seconds", 15)), "standings group duration"
+            )
+            name = entry["group"]
+            check(isinstance(name, str), "standings group name")
+            name = valid.get(name.strip().casefold())
+            check(
+                name and name not in seen_groups, "unknown or duplicate standings group"
+            )
+            seen_groups.add(name)
+            normalized.append(dict(entry, group=name))
+        settings["groups"] = normalized
     if "live" in p:
         fields(p["live"], "", "enabled")
     if "astronomy" in p:
@@ -144,7 +178,11 @@ def load(path):
         )
     if "weather" in p:
         w = p["weather"]
-        fields(w, "provider location_name latitude longitude user_agent", "enabled alert_icon")
+        fields(
+            w,
+            "provider location_name latitude longitude user_agent",
+            "enabled alert_icon",
+        )
         check(type(w.get("alert_icon", True)) is bool, "weather.alert_icon")
         check(
             w["provider"] == "nws"
@@ -185,6 +223,11 @@ def load(path):
         )
         seen.add(key)
         if enabled(s, key) and p[key.split(".")[0]].get("enabled", True):
+            if key == "standings.table":
+                check(
+                    any(g.get("enabled", True) for g in p["standings"]["groups"]),
+                    "standings (enable at least one group)",
+                )
             if key == "news.headlines":
                 check(
                     any(feed.get("enabled", True) for feed in p["news"]["feeds"]),

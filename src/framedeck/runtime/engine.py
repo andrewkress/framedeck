@@ -26,6 +26,8 @@ class Engine:
                 [1, "noaa", "planetary_k_index_1m"],
                 self.providers["astronomy"].validate,
             )
+        if "standings" in self.plugins:
+            self.caches["standings"] = Cache(cfg, [1,"espn","standings"], self.plugins["standings"].validate)
         if "news" in self.plugins:
             self.caches["news"] = Cache(cfg, [1, "news"], self.plugins["news"].validate)
         for name in ("sports", "nfl"):

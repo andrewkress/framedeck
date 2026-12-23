@@ -18,10 +18,14 @@ plugins:
       max_age_minutes: 15
   news:
     enabled: false
+    layout: per_feed  # or combined for a single mixed slide
     max_age_hours: 72
     feeds:
       - label: NASA
         url: https://www.nasa.gov/feed/
+        enabled: true
+      - label: BBC World
+        url: https://feeds.bbci.co.uk/news/world/rss.xml
         enabled: true
   weather:
     enabled: true

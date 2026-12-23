@@ -34,7 +34,7 @@ def discover(cfg, demo):
             if name == "astronomy" and plugins[name].space_weather:
                 providers[name] = SpaceWeather(demo)
             if name == "news":
-                providers[name] = FeedProvider(plugins[name].feeds, demo)
+                providers[name] = FeedProvider(plugins[name].feeds, demo, plugins[name].per_feed)
             if name == "weather":
                 providers[name] = Demo() if demo else NWS(options)
             if name == "system":

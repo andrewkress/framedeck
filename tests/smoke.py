@@ -25,6 +25,9 @@ for s in cfg["slides"]:
     s["duration_seconds"] = 1
 stop = threading.Event()
 engine = Engine(cfg, True, encode)
+assert list(engine.views)[4:8] == [
+    "astronomy.sky", "news.headlines", "news.headlines-2", "clock.local"
+]
 
 
 class Sink:

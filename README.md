@@ -51,7 +51,9 @@ The example polls the public [NOAA feed](https://services.swpc.noaa.gov/json/pla
 
 ## Optional news headlines
 
-Set `plugins.news.enabled` to true in a private copy of the [example configuration](config/framedeck.example.yaml). For an older configuration, copy both the news block under plugins and the news.headlines entry after astronomy.sky and before clock.local under slides. Restart FrameDeck to apply changes. The example uses a [NASA feed](https://www.nasa.gov/rss-feeds/) with no API key.
+Set `plugins.news.enabled` to true in a private copy of the [example configuration](config/framedeck.example.yaml). For an older configuration, copy both the news block under plugins and the news.headlines entry after astronomy.sky and before clock.local under slides. Restart FrameDeck to apply changes. The example uses [NASA](https://www.nasa.gov/rss-feeds/) and [BBC World](https://feeds.bbci.co.uk/news/world/rss.xml). Neither feed needs a key.
+
+Set `plugins.news.layout` to `per_feed` for one slide per enabled feed in YAML order. NASA and BBC World each show up to three headlines for 15 seconds. Add or disable feeds in the list and keep just one `news.headlines` slide entry. Use `combined` for three headlines total, deduplicated across feeds. Older configurations without a layout keep the combined view.
 
 Every plugin, slide and news feed has an independent boolean enabled switch. Omitting it means true. Disabled entries still undergo validation. Turning off news or its slide stops all feed requests. To pause one feed, set enabled to false on that feed and keep another active. To pause all feeds, turn off the plugin. Keep at least one slide enabled.
 
@@ -63,15 +65,16 @@ sed '/^  news:$/,+1s/enabled: false/enabled: true/' config/framedeck.example.yam
 PYTHONPATH=src python3 -m framedeck --demo -c exports/news-demo.yaml --export exports/news
 ```
 
-Open **exports/news/index.html**. Demo mode uses fictional sources and headlines and makes no feed requests.
+Open **exports/news/index.html**. Demo mode uses the configured source labels with fictional headlines and makes no feed requests.
 
-![Sample news headlines](tests/golden/news.png)
+![NASA slide with synthetic headlines](tests/golden/news-nasa.png)
+![BBC World slide with synthetic headlines](tests/golden/news-world.png)
 
 ### Choose your feeds
 
 Use one to eight distinct, direct HTTPS URLs for RSS 2.0 or Atom feeds. The label appears above each headline. Choose public feeds you trust and follow each publisher's terms, attribution and polling guidance. Redirects are disabled, so enter the final feed URL. FrameDeck downloads only the feed, never linked articles, images or enclosures.
 
-The example displays news for 15 seconds and checks each feed every 900 seconds. The three newest distinct headlines appear with their source and age. Healthy feeds get priority over cached fallback rows. If a feed fails, its last successful headlines can fill remaining space and carry a Cached label. Each feed has its own cache and retry schedule. Set max_age_hours to a positive whole number to change the 72-hour cutoff. Undated entries appear after dated entries and expire relative to when first seen.
+The example checks each feed every 900 seconds. The three newest distinct headlines appear with their source and age. In combined mode, healthy feeds get priority over cached fallback rows. If a feed fails, its last successful headlines can fill remaining space and carry a Cached label. Each feed has its own cache and retry schedule. Set max_age_hours to a positive whole number to change the 72-hour cutoff. Undated entries appear after dated entries and expire relative to when first seen.
 
 ## Configure live data
 

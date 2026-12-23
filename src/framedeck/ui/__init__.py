@@ -144,9 +144,12 @@ def footer(draw, fetched, zone=None):
 
 def deck_dots(draw, index, count):
     """Keep the original four-dot row centered at the same position."""
-    left = 243 - (count - 1) * 6
+    # Leave room for the weather source and stale label on larger decks.
+    spacing = min(12, 110 // max(1, count - 1))
+    span = (count - 1) * spacing
+    left = min(243 - span // 2, 291 - span)
     for i in range(count):
-        x = left + i * 12
+        x = left + i * spacing
         draw.ellipse((x, 304, x + 5, 309), fill=CYAN if i == index else (65, 82, 105))
 
 

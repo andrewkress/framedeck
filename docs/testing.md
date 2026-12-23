@@ -8,7 +8,7 @@ PYTHONPATH=src python3 tests/smoke.py
 systemd-analyze verify deploy/framedeck.service
 ```
 
-The smoke test runs one accelerated nine-slide demo rotation with news enabled and an in-memory writer, verifies news appears between astronomy and the local clock, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and demo.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
+The smoke test runs one accelerated ten-slide demo rotation with news enabled and an in-memory writer, verifies news appears between astronomy and the local clock, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and demo.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
 
 ## Automated checks
 
@@ -37,4 +37,4 @@ Cold boot through systemd without a desktop, first with no network or cache, the
 
 ## News
 
-Test per-feed recovery, deduplication, malformed XML and headline expiry using synthetic feeds. Check the [news reference](../tests/golden/news.png) in the nine-slide demo and verify the shared warning icon using a synthetic alert.
+Test per-feed recovery, deduplication, malformed XML and headline expiry using synthetic feeds. Check the [NASA](../tests/golden/news-nasa.png) and [BBC World](../tests/golden/news-world.png) pages in the ten-slide demo and the [combined view](../tests/golden/news.png) separately and verify the shared warning icon using a synthetic alert.

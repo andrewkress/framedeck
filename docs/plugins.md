@@ -25,7 +25,7 @@ See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framede
 | weather.daily | daily | Keep ten periods and pair daytime with following night for up to four rows. |
 | weather.alerts | alerts | Show three severity-colored entries and overflow count or the confirmed clear panel. |
 | clock.local, clock.world | time | Use the configured local zone and ordered world_zones with zoneinfo. |
-| news.headlines | One source per active feed | Merge up to three plain-text headlines with source and age. The example uses a 72-hour cutoff. |
+| news.headlines | One source per active feed | Show up to three headlines per feed or in a combined view. The example uses a 72-hour cutoff. |
 | astronomy.sky | planetary_kp (optional) | Compute daily solar events and current lunar phase locally. Report Kp freshness separately. |
 | system.summary | metrics | Sample CPU deltas, memory, temperature, disk_path usage and uptime. Show placeholders for unavailable sensors or first CPU sample. |
 
@@ -44,3 +44,5 @@ Only space weather uses network access. The provider selects the newest valid no
 The [news plugin](../src/framedeck/plugins/news.py) hashes the configured URL to identify each source. Its cache survives feed reordering and label changes. The engine supplies stale_sources as a set of failed or expired source IDs so the renderer can mark individual rows. Each feed snapshot contains at most 40 titles, hashed deduplication keys, publication times and first-seen times. Undated items retain their first-seen time through refreshes and cache reloads.
 
 The parser accepts up to 1 MiB per feed and rejects document type declarations, excessive nesting and oversized trees. It considers the first 200 entries, strips headline markup and ignores descriptions and media. IDs and normalized article links identify duplicate stories. If both are absent the title is the fallback key. A failed refresh leaves the prior snapshot intact. Empty valid feeds clear their own results. Retry delays respect Retry-After with a minimum of 60 seconds for transient HTTP errors.
+
+In `per_feed` mode, News.pages expands one configured slide into ordered (slide, sources) pairs before scheduling. Each page uses its own feed and inherits the configured timing. IDs start at news.headlines and continue with news.headlines-2 through news.headlines-8. Disabled feeds consume no positions. The default for an omitted layout is `combined`. Cache identity is independent of page numbering and layout.

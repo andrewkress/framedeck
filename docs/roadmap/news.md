@@ -22,6 +22,6 @@ Use the [testing guide](../testing.md). Record the revision, environment and obs
 
 ## Decision
 
-Use a configurable 72-hour cutoff from publication or first observation for undated stories. The example polls NASA every 15 minutes. See the [setup guide](../../README.md#optional-news-headlines).
+Use a configurable 72-hour cutoff from publication or first observation for undated stories. The example polls NASA and BBC World every 15 minutes. See the [setup guide](../../README.md#optional-news-headlines).
 
-The integrated build passed 40 tests on the Linux development host. Both the host and Pi 3 completed a nine-slide in-memory rotation. The Pi parsed ten live NASA items and selected three headlines. Physical display verification remains pending.
+The Pi parsed ten live NASA items and 27 BBC World items. Each feed supplied three recent headlines. Physical display verification remains pending.

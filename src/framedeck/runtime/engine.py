@@ -32,7 +32,7 @@ class Engine:
         self.period = {}
         self.samples = {}
         self.failed = set()
-        self.rotation = Rotation(cfg["slides"])
+        slides = []
         self.jobs = {}
         self.frames = {}
         self.keys = {}
@@ -48,12 +48,17 @@ class Engine:
                 continue
             plugin = self.plugins[name]
             try:
-                sources = plugin.sources(view)
+                pages = (
+                    list(plugin.pages(s)) if hasattr(plugin, "pages")
+                    else [(s, plugin.sources(view))]
+                )
             except Exception as exc:
                 logging.error("%s sources: %s", name, type(exc).__name__)
                 continue
-            self.views[s["id"]] = (plugin, view, s, sources)
-            for source in sources:
+            for page, sources in pages:
+                slides.append(page)
+                self.views[page["id"]] = (plugin, view, page, sources)
+            for source in dict.fromkeys(x for _, sources in pages for x in sources):
                 self.owners[source] = name
                 self.period[source] = min(
                     self.period.get(source, float("inf")), s["refresh_seconds"]
@@ -64,6 +69,7 @@ class Engine:
                     if cached:
                         self.samples[source] = cached
 
+        self.rotation = Rotation(slides)
         self.positions = {key: i for i, key in enumerate(self.views)}
 
         # Fixtures are already in memory. Publish them before rendering the first frame.

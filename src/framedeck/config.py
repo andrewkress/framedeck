@@ -81,7 +81,8 @@ def load(path):
         )
     if "news" in p:
         news = p["news"]
-        fields(news, "feeds", "enabled max_age_hours")
+        fields(news, "feeds", "enabled max_age_hours layout")
+        check(news.get("layout", "combined") in ("combined", "per_feed"), "news.layout")
         check(positive(news.get("max_age_hours", 72)), "news.max_age_hours")
         feeds = news["feeds"]
         check(

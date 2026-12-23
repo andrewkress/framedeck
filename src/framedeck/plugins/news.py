@@ -160,7 +160,8 @@ def parse_feed(raw, now):
 
 
 class FeedProvider:
-    def __init__(self, feeds, demo):
+    def __init__(self, feeds, demo, per_feed=False):
+        self.per_feed = per_feed
         self.feeds = feeds
         self.clients = {}
         if demo:
@@ -175,6 +176,8 @@ class FeedProvider:
 
     def fetch(self, source, now):
         if not self.clients:
+            group = list(self.feeds).index(source) if self.per_feed else 0
+            group %= len(self.fixture) // 3
             items = [
                 dict(
                     title=x["title"],
@@ -183,7 +186,7 @@ class FeedProvider:
                     seen=int(now.timestamp()),
                     demo_label=x["label"],
                 )
-                for x in self.fixture
+                for x in self.fixture[group * 3 : group * 3 + 3]
             ]
             return {source: items}
         client = self.clients[source]
@@ -228,10 +231,19 @@ class News:
             for f in options["feeds"]
             if f.get("enabled", True)
         }
+        self.per_feed = options.get("layout") == "per_feed"
         self.max_age = 3600 * options.get("max_age_hours", 72)
 
     def sources(self, view):
         return tuple(self.feeds)
+
+    def pages(self, slide):
+        if not self.per_feed:
+            yield slide, self.sources("headlines")
+            return
+        for index, source in enumerate(self.feeds, 1):
+            key = slide["id"] if index == 1 else f'{slide["id"]}-{index}'
+            yield dict(slide, id=key, source=source), (source,)
 
     def validate(self, source, data):
         rows = data[source]
@@ -262,7 +274,11 @@ class News:
 
     def state(self, view, data, now, slide):
         candidates = []
-        for source, feed in self.feeds.items():
+        sources = (slide["source"],) if "source" in slide else self.feeds
+        if "source" in slide:
+            data["feed_label"] = self.feeds[slide["source"]]["label"]
+        for source in sources:
+            feed = self.feeds[source]
             for item in data.get(source, []):
                 timestamp = (
                     item["published"] if item["published"] is not None else item["seen"]
@@ -295,7 +311,10 @@ class News:
     def render(self, view, data, now):
         image = Image.new("RGB", (480, 320), BG)
         d = ImageDraw.Draw(image)
-        header(d, {"location_name": "News"}, "Latest headlines", "", now)
+        title = "News"
+        if "feed_label" in data:
+            title = fit_text(d, "News  /  " + data["feed_label"], font(17, True), 270)
+        header(d, {"location_name": title}, "Latest headlines", "", now)
         rows = data["headlines"]
         if not rows:
             message = (
@@ -309,7 +328,7 @@ class News:
             rounded(d, (18, y, 462, y + 71), 10, PANEL if i % 2 == 0 else PANEL2)
             d.text(
                 (32, y + 6),
-                fit_text(d, item["label"], font(11, True), 250),
+                f"{i + 1:02}" if "feed_label" in data else fit_text(d, item["label"], font(11, True), 250),
                 font=font(11, True),
                 fill=CYAN,
             )

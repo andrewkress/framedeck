@@ -37,9 +37,8 @@ class NewsTests(unittest.TestCase):
         self.raw["cache_dir"] = tmp.name
         self.opts = self.raw["plugins"]["news"]
         self.opts["enabled"] = True
-        self.opts["feeds"].append(
-            dict(label="Science", url="https://example.org/science")
-        )
+        self.opts.pop("layout")  # Existing configurations default to combined.
+        self.opts["feeds"][1] = dict(label="Science", url="https://example.org/science")
         self.raw["slides"] = [
             s for s in self.raw["slides"] if s["id"] == "news.headlines"
         ]
@@ -94,6 +93,43 @@ class NewsTests(unittest.TestCase):
             self.assertIsNone(ImageChops.difference(img, golden).getbbox())
         self.assertFalse(e.caches["news"].path.exists())
         get.assert_not_called()
+
+    def test_per_feed_export(self):
+        from framedeck.__main__ import export
+
+        self.raw = yaml.safe_load((ROOT / "config/framedeck.example.yaml").read_text())
+        self.raw["plugins"]["news"]["enabled"] = True
+        e = self.engine(True)
+        out = self.path.parent / "preview"
+        export(e, out)
+        self.assertEqual(len(e.views), 10)
+        self.assertEqual(list(e.views)[5:7], ["news.headlines", "news.headlines-2"])
+        for key, name in zip(list(e.views)[5:7], ["nasa", "world"]):
+            self.assertIn(key, (out / "index.html").read_text())
+            with Image.open(out / f"{key}.png") as img, Image.open(
+                ROOT / f"tests/golden/news-{name}.png"
+            ) as ref:
+                self.assertIsNone(ImageChops.difference(img, ref).getbbox())
+
+    def test_separate_feeds(self):
+        self.opts["layout"] = "per_feed"
+        e = self.engine()
+        a, b = e.period
+        self.assertEqual([v[3] for v in e.views.values()], [(a,), (b,)])
+        self.assertEqual([p["duration_seconds"] for p in e.rotation.slides], [15, 15])
+        data = {a: parse_feed(RSS, NOW), b: parse_feed(ATOM, NOW), "stale_sources": {a}}
+        for slide, label, stale in zip(e.rotation.slides, ["NASA", "Science"], [True, False]):
+            e.plugins["news"].state("headlines", data, NOW, slide)
+            self.assertEqual(data["feed_label"], label)
+            self.assertEqual({x["label"] for x in data["headlines"]}, {label})
+            self.assertEqual({x["stale"] for x in data["headlines"]}, {stale})
+        self.opts["feeds"][0]["enabled"] = False
+        single = self.engine()
+        self.assertEqual(list(single.period), [b])
+        self.assertEqual(list(single.views), ["news.headlines"])
+        self.opts["layout"] = "typo"
+        with self.assertRaises(ValueError):
+            self.engine()
 
     def test_merge_sort_and_deduplicate(self):
         e = self.engine()

@@ -24,12 +24,14 @@ def export(engine, path):
     for key, (_, _, _, sources) in engine.views.items():
         samples = [engine.samples[x] for x in sources if x in engine.samples]
         try:
+            stale = frozenset(x for x in sources if engine.is_stale(x, now))
             _, image = engine.render(
                 key,
                 samples,
-                any(x in engine.failed and x in engine.samples for x in sources),
+                bool(stale),
                 now,
                 alert,
+                stale_sources=stale,
             )
         except Exception as exc:
             logging.error("%s export failed: %s", key, type(exc).__name__)

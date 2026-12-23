@@ -11,7 +11,7 @@ Reserve pixels x=449–471, y=296–314 for the shared warning triangle. With we
 See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framedeck/runtime/engine.py).
 
 - Implement sources(view) with a tuple of unique source names. The core samples shared sources at the shortest requested refresh interval. An empty tuple indicates a wall-clock view.
-- Provider.fetch(source, now) returns a dictionary of JSON-compatible fields for the renderer. Raise Retry with an optional delay for transient failures. NWS and NOAA SWPC share the bounded HTTP client and retry signal. NWS owns point metadata. Give new providers explicit source routing in Engine, validation and a cache namespace. Engine routes each globally unique source name to its declaring plugin and uses one serial fetch worker per provider.
+- Provider.fetch(source, now) returns a dictionary of JSON-compatible fields for the renderer. Raise Retry with an optional delay for transient failures. NWS, NOAA SWPC and news feeds share the bounded HTTP client and retry signal. NWS owns point metadata. Give new providers explicit source routing in Engine, validation and a cache namespace. Engine routes each globally unique source name to its declaring plugin and uses one serial fetch worker per provider.
 - The core records successful Snapshot values with aware timestamps. Treat published payloads as immutable. State and render receive a fresh top-level dictionary of merged fields with stale and, when available, fetched_at. Missing sources omit their keys.
 - state(view, data, now, slide) returns State with visibility, event IDs and an optional Unix expiry timestamp. It can filter the view-local dictionary before drawing. Only weather.alerts accepts severity interrupts and active_alerts.
 - render(view, data, now) returns a new 480×320 Pillow RGB image. Use the shared ui helpers. Keep both rendering and state evaluation free of blocking I/O and device access. Render errors are isolated by slide. The scheduler owns priority, timing and event deduplication.
@@ -25,6 +25,7 @@ See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framede
 | weather.daily | daily | Keep ten periods and pair daytime with following night for up to four rows. |
 | weather.alerts | alerts | Show three severity-colored entries and overflow count or the confirmed clear panel. |
 | clock.local, clock.world | time | Use the configured local zone and ordered world_zones with zoneinfo. |
+| news.headlines | One source per active feed | Merge up to three plain-text headlines with source and age. The example uses a 72-hour cutoff. |
 | astronomy.sky | planetary_kp (optional) | Compute daily solar events and current lunar phase locally. Report Kp freshness separately. |
 | system.summary | metrics | Sample CPU deltas, memory, temperature, disk_path usage and uptime. Show placeholders for unavailable sensors or first CPU sample. |
 
@@ -37,3 +38,9 @@ To add a view, declare its source mapping, implement the adapter and pure render
 The [astronomy view](../src/framedeck/plugins/astronomy.py) uses the [local calculations](../src/framedeck/plugins/ephemeris.py) on the render worker. A bounded memoization cache keys sunrise and sunset by local date, zone, latitude and longitude. The slide refreshes its clock each minute even when space weather is off. The standard-library calculations keep the Pi independent of remote ephemeris services and external data files.
 
 Only space weather uses network access. The provider selects the newest valid nonfuture estimated_kp and converts the NOAA UTC time_tag to Unix seconds. The planetary_kp snapshot holds value and as_of. A global cache is shared across locations because the index is planetary. Invalid or regressed readings cannot overwrite a newer valid sample. The footer shows freshness separately from the Moon and daylight panels.
+
+## News feeds
+
+The [news plugin](../src/framedeck/plugins/news.py) hashes the configured URL to identify each source. Its cache survives feed reordering and label changes. The engine supplies stale_sources as a set of failed or expired source IDs so the renderer can mark individual rows. Each feed snapshot contains at most 40 titles, hashed deduplication keys, publication times and first-seen times. Undated items retain their first-seen time through refreshes and cache reloads.
+
+The parser accepts up to 1 MiB per feed and rejects document type declarations, excessive nesting and oversized trees. It considers the first 200 entries, strips headline markup and ignores descriptions and media. IDs and normalized article links identify duplicate stories. If both are absent the title is the fallback key. A failed refresh leaves the prior snapshot intact. Empty valid feeds clear their own results. Retry delays respect Retry-After with a minimum of 60 seconds for transient HTTP errors.

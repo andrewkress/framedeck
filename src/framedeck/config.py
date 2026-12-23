@@ -1,8 +1,10 @@
+from urllib.parse import urlsplit
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import yaml
 
 VIEWS = {
+    "news": ["headlines"],
     "weather": ["current", "hourly", "daily", "alerts"],
     "clock": ["local", "world"],
     "astronomy": ["sky"],
@@ -77,6 +79,43 @@ def load(path):
             positive(kp.get("max_age_minutes", 15)),
             "astronomy.space_weather.max_age_minutes",
         )
+    if "news" in p:
+        news = p["news"]
+        fields(news, "feeds", "enabled max_age_hours")
+        check(positive(news.get("max_age_hours", 72)), "news.max_age_hours")
+        feeds = news["feeds"]
+        check(
+            isinstance(feeds, list) and 1 <= len(feeds) <= 8,
+            "news.feeds (one to eight)",
+        )
+        seen_urls = set()
+        for feed in feeds:
+            fields(feed, "label url", "enabled")
+            enabled(feed, "news feed")
+            label, url = feed["label"], feed["url"]
+            check(
+                isinstance(label, str)
+                and label.strip()
+                and label.isprintable()
+                and len(label) <= 40,
+                "news feed label",
+            )
+            check(
+                isinstance(url, str)
+                and len(url) <= 2048
+                and not any(c.isspace() for c in url),
+                "news feed URL",
+            )
+            parts = urlsplit(url)
+            check(
+                parts.scheme == "https"
+                and parts.hostname
+                and parts.username is None
+                and not parts.fragment
+                and url not in seen_urls,
+                "unique HTTPS news feed URL",
+            )
+            seen_urls.add(url)
     if "weather" in p:
         w = p["weather"]
         fields(w, "provider location_name latitude longitude user_agent", "enabled alert_icon")
@@ -120,6 +159,11 @@ def load(path):
         )
         seen.add(key)
         if enabled(s, key) and p[key.split(".")[0]].get("enabled", True):
+            if key == "news.headlines":
+                check(
+                    any(feed.get("enabled", True) for feed in p["news"]["feeds"]),
+                    "news (enable at least one feed)",
+                )
             active.append(s)
         check(
             positive(s["duration_seconds"]) and positive(s["refresh_seconds"]),

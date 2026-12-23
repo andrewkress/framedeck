@@ -9,12 +9,12 @@ class Retry(Exception):
         self.delay = delay
 
 
-class JsonClient:
+class HttpClient:
     def __init__(self, origin):
         self.origin = origin
         self.session = requests.Session()
 
-    def get(self, url, **kwargs):
+    def read(self, url, limit, **kwargs):
         if not url.startswith(self.origin + "/"):
             raise ValueError("unexpected endpoint")
         if time.monotonic() >= self.deadline:
@@ -41,12 +41,17 @@ class JsonClient:
                     if time.monotonic() >= self.deadline:
                         raise Retry()
                     buf.extend(chunk)
-                    if len(buf) > 4000000:
+                    if len(buf) > limit:
                         raise ValueError("response too large")
-                return json.loads(buf)
+                return buf
         except (
             requests.Timeout,
             requests.ConnectionError,
             requests.exceptions.ChunkedEncodingError,
         ) as exc:
             raise Retry() from exc
+
+
+class JsonClient(HttpClient):
+    def get(self, url, **kwargs):
+        return json.loads(self.read(url, 4000000, **kwargs))

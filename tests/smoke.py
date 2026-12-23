@@ -1,6 +1,9 @@
 """Opt-in, accelerated full demo rotation through the real scheduler and writer."""
 
 import time, threading, statistics
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import yaml
 from framedeck.config import load
 from framedeck.runtime.engine import Engine
 from framedeck.__main__ import run
@@ -8,9 +11,15 @@ from framedeck.display import encode
 from timeit import repeat
 from PIL import Image
 
-cfg = load("config/framedeck.example.yaml")
-assert [s["id"] for s in cfg["slides"][3:6]] == [
-    "weather.alerts", "astronomy.sky", "clock.local"
+# Opt in only for this demo. The live sampling pass below enables Linux alone.
+raw = yaml.safe_load(Path("config/framedeck.example.yaml").read_text())
+raw["plugins"]["news"]["enabled"] = True
+with TemporaryDirectory() as directory:
+    path = Path(directory) / "demo.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    cfg = load(path)
+assert [s["id"] for s in cfg["slides"][3:7]] == [
+    "weather.alerts", "astronomy.sky", "news.headlines", "clock.local"
 ]
 for s in cfg["slides"]:
     s["duration_seconds"] = 1
@@ -34,7 +43,7 @@ class Sink:
 
 
 sink = Sink()
-timer = threading.Timer(15, stop.set)
+timer = threading.Timer(25, stop.set)
 timer.start()
 try:
     run(engine, sink, False, stop)

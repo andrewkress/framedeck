@@ -25,6 +25,8 @@ class Engine:
                 [1, "noaa", "planetary_k_index_1m"],
                 self.providers["astronomy"].validate,
             )
+        if "news" in self.plugins:
+            self.caches["news"] = Cache(cfg, [1, "news"], self.plugins["news"].validate)
         self.owners = {}
         self.views = {}
         self.period = {}
@@ -81,6 +83,12 @@ class Engine:
 
     def fetch(self, name, source, now):
         payload = self.providers[name].fetch(source, now)
+        if name == "news":
+            previous = self.samples.get(source)
+            payload = self.plugins[name].merge(
+                payload,
+                previous.payload if previous else {},
+            )
         if name in self.caches:
             self.caches[name].validate(source, payload)
         sample = Snapshot(payload, (now if self.demo else datetime.now(timezone.utc)))
@@ -139,9 +147,9 @@ class Engine:
                 self.samples.get("alerts"), now, self.is_stale("alerts", now)
             )
 
-    def render(self, key, samples, stale, now, alert=None):
+    def render(self, key, samples, stale, now, alert=None, stale_sources=frozenset()):
         plugin, view, s, sources = self.views[key]
-        data = {"stale": stale}
+        data = {"stale": stale, "stale_sources": stale_sources}
         if samples:
             data["fetched_at"] = min(a.fetched for a in samples).isoformat()
             for a in samples:
@@ -150,7 +158,7 @@ class Engine:
         image = plugin.render(view, data, now)
         if image.mode != "RGB" or image.size != (480, 320):
             raise ValueError("invalid frame")
-        if stale and key != "astronomy.sky":
+        if stale and key not in ("astronomy.sky", "news.headlines"):
             ImageDraw.Draw(image).text(
                 (330, 300), "STALE", anchor="ra", fill=YELLOW, font=font(10, True)
             )
@@ -168,12 +176,12 @@ class Engine:
         states = {}
         for key, (_, view, s, sources) in self.views.items():
             samples = tuple(self.samples[x] for x in sources if x in self.samples)
-            stale = any(self.is_stale(x, now) for x in sources)
+            stale_sources = frozenset(x for x in sources if self.is_stale(x, now))
             cadence = 60 if sources or key == "astronomy.sky" else s["refresh_seconds"]
             stamp = (
                 int(now.timestamp() // cadence),
                 tuple(a.fetched for a in samples),
-                stale,
+                stale_sources,
                 alert,
             )
             if key in self.jobs and self.jobs[key].done():
@@ -194,7 +202,8 @@ class Engine:
                     self.frames.pop(key, None)
                 self.keys[key] = stamp
                 self.jobs[key] = self.pools["render"].submit(
-                    self.render, key, samples, stale, now, alert
+                    self.render, key, samples, bool(stale_sources), now, alert,
+                    stale_sources=stale_sources,
                 )
 
         selected = self.rotation.select(mono, states)

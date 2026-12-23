@@ -15,6 +15,10 @@ Review [architecture decisions](ARCHITECTURE.md#review-before-distribution), [pl
 
 The [astronomy slide](docs/roadmap/astronomy.md) follows weather alerts in the example configuration. Existing installations need the [configuration update](README.md#astronomy-slide).
 
+## News
+
+[RSS and Atom headlines](docs/roadmap/news.md) are available after astronomy. [Enable news](README.md#optional-news-headlines) to include the slide.
+
 ## Later releases
 
-Add plugins individually with fixtures and provider reviews. Candidates include favorite-team scores and schedules, stock watchlists, CoinGecko cryptocurrency prices, RSS news, ICS calendars and MQTT sensors or custom messages. Evaluate provider terms, credentials and rate limits before each integration. Expand framebuffer formats as additional devices become available.
+Add plugins individually with fixtures and provider reviews. Candidates include favorite-team scores and schedules, stock watchlists, CoinGecko cryptocurrency prices, ICS calendars and MQTT sensors or custom messages. Evaluate provider terms, credentials and rate limits before each integration. Expand framebuffer formats as additional devices become available.

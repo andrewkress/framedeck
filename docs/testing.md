@@ -8,7 +8,7 @@ PYTHONPATH=src python3 tests/smoke.py
 systemd-analyze verify deploy/framedeck.service
 ```
 
-The smoke test runs one accelerated eight-slide demo rotation with an in-memory writer, verifies astronomy follows weather alerts, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and demo.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
+The smoke test runs one accelerated nine-slide demo rotation with news enabled and an in-memory writer, verifies news appears between astronomy and the local clock, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and demo.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
 
 ## Automated checks
 
@@ -34,3 +34,7 @@ Cold boot through systemd without a desktop, first with no network or cache, the
 - The model uses [USNO approximate solar coordinates](https://aa.usno.navy.mil/faq/sun_approx) and a −0.833° solar-center altitude. It brackets crossings at two-minute intervals, so very brief grazing events near the polar circles may be missed.
 - Compare the four December 2026 [USNO phase instants](https://aa.usno.navy.mil/calculated/moon/phases?year=2026) against the simplified lunar phase formula from Jean Meeus, Astronomical Algorithms, chapter 48. Allow two percentage points for illumination at each primary phase. Names use a six-degree window on each side of the primary phase.
 - Simulate missing, invalid, out-of-order and expired NOAA estimates, then confirm the rest of the slide still renders. Verify that disabling space weather never creates the provider.
+
+## News
+
+Test per-feed recovery, deduplication, malformed XML and headline expiry using synthetic feeds. Check the [news reference](../tests/golden/news.png) in the nine-slide demo and verify the shared warning icon using a synthetic alert.

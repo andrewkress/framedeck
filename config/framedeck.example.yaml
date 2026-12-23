@@ -16,6 +16,13 @@ plugins:
     space_weather:
       enabled: true
       max_age_minutes: 15
+  news:
+    enabled: false
+    max_age_hours: 72
+    feeds:
+      - label: NASA
+        url: https://www.nasa.gov/feed/
+        enabled: true
   weather:
     enabled: true
     alert_icon: true  # Show active NWS alerts on every slide
@@ -44,6 +51,7 @@ slides:
       severity: [Severe, Extreme]
       priority: 100
   - {id: astronomy.sky, enabled: true, duration_seconds: 15, refresh_seconds: 300}
+  - {id: news.headlines, enabled: true, duration_seconds: 15, refresh_seconds: 900}
   - {id: clock.local, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: clock.world, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: system.summary, enabled: true, duration_seconds: 12, refresh_seconds: 5}

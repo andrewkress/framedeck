@@ -3,6 +3,7 @@ from pathlib import Path
 from .plugins.local import Linux, Local
 from .plugins.weather import Weather
 from .plugins.nws import NWS
+from .plugins.news import News, FeedProvider
 from .plugins.astronomy import Astronomy, SpaceWeather
 
 
@@ -27,10 +28,13 @@ def discover(cfg, demo):
                 "clock": Local,
                 "system": Local,
                 "astronomy": Astronomy,
+                "news": News,
             }[name]
             plugins[name] = factory(options)
             if name == "astronomy" and plugins[name].space_weather:
                 providers[name] = SpaceWeather(demo)
+            if name == "news":
+                providers[name] = FeedProvider(plugins[name].feeds, demo)
             if name == "weather":
                 providers[name] = Demo() if demo else NWS(options)
             if name == "system":

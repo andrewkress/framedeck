@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from ..contracts import Snapshot
 from ..http import Retry
 from ..registry import discover
-from ..ui import ImageDraw, font, YELLOW
+from ..ui import ImageDraw, deck_dots, font, YELLOW
 from .cache import Cache
 from .scheduler import Rotation
 
@@ -61,6 +61,8 @@ class Engine:
                     cached = self.caches[name].read(source)
                     if cached:
                         self.samples[source] = cached
+
+        self.positions = {key: i for i, key in enumerate(self.views)}
 
         # Fixtures are already in memory. Publish them before rendering the first frame.
         if demo:
@@ -139,6 +141,7 @@ class Engine:
             ImageDraw.Draw(image).text(
                 (330, 300), "STALE", anchor="ra", fill=YELLOW, font=font(10, True)
             )
+        deck_dots(ImageDraw.Draw(image), self.positions[key], len(self.positions))
         return state, self.prepare(image)
 
     def tick(self):

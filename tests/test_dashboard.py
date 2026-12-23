@@ -4,7 +4,8 @@ from unittest.mock import patch
 from datetime import datetime, timezone
 import numpy as np
 import yaml
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
+from framedeck.ui import CYAN, deck_dots
 from framedeck.config import load
 from framedeck.contracts import Snapshot, State
 from framedeck.display import encode
@@ -65,8 +66,38 @@ class Dashboard(unittest.TestCase):
         for path in self.path.glob("*.png"):
             with Image.open(path) as img:
                 self.assertEqual(img.size, (480, 320))
-                if path.name.startswith("weather"):
-                    self.golden(path.stem.split(".")[1], img)
+                self.assert_dots(img, list(engine.views).index(path.stem), 8)
+                if path.stem == "astronomy.sky":
+                    self.golden("astronomy", img)
+
+    def assert_dots(self, img, index, count):
+        row = [img.getpixel((x, 307)) for x in range(480)]
+        for i in range(count):
+            center = 228 + 12 * i - 6 * (count - 4)
+            self.assertEqual(row[center], CYAN if i == index else (65, 82, 105))
+        self.assertEqual(row.count((65, 82, 105)), 6 * (count - 1))
+
+    def test_weather_only_reference(self):
+        self.cfg["slides"] = self.cfg["slides"][:4]
+        export(self.engine(), self.path)
+        for path in self.path.glob("weather.*.png"):
+            with Image.open(path) as img:
+                self.golden(path.stem.split(".")[1], img)
+
+    def test_reordered_deck(self):
+        cfg = yaml.safe_load(EXAMPLE.read_text())
+        cfg["plugins"]["weather"]["enabled"] = False
+        cfg["slides"][-1]["enabled"] = False
+        cfg["slides"].reverse()
+        path = self.path / "reordered.yaml"
+        path.write_text(yaml.safe_dump(cfg))
+        self.cfg = load(path)
+        engine = self.engine()
+        self.assertEqual(list(engine.views), ["clock.world", "clock.local", "astronomy.sky"])
+        export(engine, self.path)
+        for i, key in enumerate(engine.views):
+            with Image.open(self.path / (key + ".png")) as img:
+                self.assert_dots(img, i, 3)
 
     def golden(self, key, img):
         with Image.open(ROOT / f"tests/golden/{key}.png") as ref:
@@ -85,7 +116,9 @@ class Dashboard(unittest.TestCase):
             "fetched_at": now.isoformat(),
         }
         self.assertTrue(p.state("alerts", data, now, slide).events)
-        self.golden("warnings", p.render("alerts", data, now))
+        image = p.render("alerts", data, now)
+        deck_dots(ImageDraw.Draw(image), 3, 4)
+        self.golden("warnings", image)
         slide["visible_when"] = "active_alerts"
         data["stale"] = True
         self.assertFalse(p.state("alerts", data, now, slide).events)

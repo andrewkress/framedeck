@@ -195,11 +195,11 @@ class Astronomy:
         if self.space_weather:
             value, color, stamp = self.kp_label(data, now)
             d.text(
-                (18, 291),
+                (18, 281),
                 "NOAA SWPC   /   EST. PLANETARY KP",
                 font=font(10, True),
                 fill=MUTED,
             )
-            d.text((240, 286), value, font=font(16, True), fill=color)
-            d.text((462, 290), stamp, font=font(11), anchor="ra", fill=MUTED)
+            d.text((240, 276), value, font=font(16, True), fill=color)
+            d.text((462, 280), stamp, font=font(11), anchor="ra", fill=MUTED)
         return image

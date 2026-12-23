@@ -29,6 +29,7 @@ plugins:
   system:
     enabled: true
     disk_path: /
+# Bottom dots follow enabled slides in this order.
 slides:
   - {id: weather.current, enabled: true, duration_seconds: 18, refresh_seconds: 600}
   - {id: weather.hourly, enabled: true, duration_seconds: 18, refresh_seconds: 600}

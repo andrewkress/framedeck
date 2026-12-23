@@ -87,7 +87,7 @@ def draw_current(img, data, cfg, now):
         rounded(d, (x, 226, x + 140, 286), 10, PANEL2)
         d.text((x + 11, 236), label, font=font(9, True), fill=MUTED)
         d.text((x + 11, 253), value, font=font(19, True), fill=color)
-    footer(d, 0, 4, data.get("fetched_at"), now.tzinfo)
+    footer(d, data.get("fetched_at"), now.tzinfo)
 
 
 def draw_hourly(img, data, cfg, now):
@@ -129,7 +129,7 @@ def draw_hourly(img, data, cfg, now):
         font=font(9),
         fill=MUTED,
     )
-    footer(d, 1, 4, data.get("fetched_at"), now.tzinfo)
+    footer(d, data.get("fetched_at"), now.tzinfo)
 
 
 def draw_daily(img, data, cfg, now):
@@ -162,7 +162,7 @@ def draw_daily(img, data, cfg, now):
         hi = temp_text(p.get("temperature"))
         lo = temp_text(n.get("temperature")) if n else "--°"
         d.text((355, y + 12), f"{hi} / {lo}", font=font(13, True), fill=WHITE)
-    footer(d, 2, 4, data.get("fetched_at"), now.tzinfo)
+    footer(d, data.get("fetched_at"), now.tzinfo)
 
 
 def draw_alerts(img, data, cfg, now):
@@ -219,7 +219,7 @@ def draw_alerts(img, data, cfg, now):
                 font=font(10, True),
                 fill=YELLOW,
             )
-    footer(d, 3, 4, data.get("fetched_at"), now.tzinfo)
+    footer(d, data.get("fetched_at"), now.tzinfo)
 
 
 def render(data, cfg, page, now):

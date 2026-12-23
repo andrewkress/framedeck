@@ -133,13 +133,18 @@ def header(draw, cfg, page, pages, now):
     draw.text((414, 48), f"{pages}", font=font(10), fill=MUTED)
 
 
-def footer(draw, index, count, fetched, zone=None):
+def footer(draw, fetched, zone=None):
     label = "NATIONAL WEATHER SERVICE"
     draw.text((18, 301), label, font=font(9, True), fill=(102, 125, 151))
     if fetched:
         dt = parse_iso(fetched)
         age = dt.astimezone(zone).strftime("%-I:%M %p") if dt else ""
         draw.text((340, 301), f"Updated {age}", font=font(9), fill=(102, 125, 151))
+
+
+def deck_dots(draw, index, count):
+    """Keep the original four-dot row centered at the same position."""
+    left = 243 - (count - 1) * 6
     for i in range(count):
-        x = 225 + i * 12
+        x = left + i * 12
         draw.ellipse((x, 304, x + 5, 309), fill=CYAN if i == index else (65, 82, 105))

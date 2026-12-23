@@ -26,7 +26,7 @@ See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framede
 | astronomy.sky | planetary_kp (optional) | Compute daily solar events and current lunar phase locally. Report Kp freshness separately. |
 | system.summary | metrics | Sample CPU deltas, memory, temperature, disk_path usage and uptime. Show placeholders for unavailable sensors or first CPU sample. |
 
-The NWS adapter resolves forecast and station links from points, uses the point time zone for forecast labels and requests active alerts by coordinates. Keep the weather page numbers and dots local to the four weather views. Extract the existing dark palette, rounded panels, condition icons, typography and NWS footer into shared helpers.
+The NWS adapter resolves forecast and station links from points, uses the point time zone for forecast labels and requests active alerts by coordinates. Weather header numbers count only the four weather views. Engine.render draws the bottom dots after plugin rendering and before encoding. Reserve rows 304–309 in the center of the image. Each registered slide retains its position in enabled YAML order even when temporarily hidden or interrupted. Extract the existing dark palette, rounded panels, condition icons, typography and NWS footer into shared helpers.
 
 To add a view, declare its source mapping, implement the adapter and pure rendering methods, register its factory and settings, and supply a synthetic fixture, failure cases, reference PNG and example configuration. Prefer free documented providers. Keep any unofficial client behind Provider.
 

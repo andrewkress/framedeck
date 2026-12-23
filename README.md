@@ -2,6 +2,8 @@
 
 FrameDeck defaults to eight 480×320 slides on a Linux RGB565 framebuffer. The weather plugin uses the National Weather Service for current conditions, six hourly periods, daily highs and lows, and local alerts. The clock shows local time and up to four world cities. The system monitor samples CPU, memory, disk, temperature and uptime. After weather alerts, a 15-second astronomy slide shows local daylight, the lunar phase and space weather.
 
+The bottom dots show your position across the whole deck. The cyan dot follows the current slide. Disabled slides drop out, while temporarily hidden slides keep their place. Weather header numbers count the four weather pages separately.
+
 ## Try the demo
 
 From the project root on Raspberry Pi OS Trixie or Debian, install the headless dependencies and generate a preview.

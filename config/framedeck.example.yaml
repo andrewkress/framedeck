@@ -27,6 +27,8 @@ plugins:
       - label: BBC World
         url: https://feeds.bbci.co.uk/news/world/rss.xml
         enabled: true
+  live:
+    enabled: true  # Uses enabled scoreboards only
   nfl:
     enabled: false
     league: NFL
@@ -68,6 +70,8 @@ slides:
   - {id: news.headlines, enabled: true, duration_seconds: 15, refresh_seconds: 900}
   - {id: sports.scores, enabled: true, duration_seconds: 15, refresh_seconds: 300}
   - {id: nfl.scores, enabled: true, duration_seconds: 15, refresh_seconds: 300}
+  # Poll more often near game time and while playing. Hidden between games.
+  - {id: live.games, enabled: true, duration_seconds: 15, refresh_seconds: 60}
   - {id: clock.local, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: clock.world, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: system.summary, enabled: true, duration_seconds: 12, refresh_seconds: 5}

@@ -19,24 +19,26 @@ with TemporaryDirectory() as directory:
     path = Path(directory) / "demo.yaml"
     path.write_text(yaml.safe_dump(raw))
     cfg = load(path)
-assert [s["id"] for s in cfg["slides"][3:9]] == [
+assert [s["id"] for s in cfg["slides"][3:10]] == [
     "weather.alerts",
     "astronomy.sky",
     "news.headlines",
     "sports.scores",
     "nfl.scores",
+    "live.games",
     "clock.local",
 ]
 for s in cfg["slides"]:
     s["duration_seconds"] = 1
 stop = threading.Event()
 engine = Engine(cfg, True, encode)
-assert list(engine.views)[4:10] == [
+assert list(engine.views)[4:11] == [
     "astronomy.sky",
     "news.headlines",
     "news.headlines-2",
     "sports.scores",
     "nfl.scores",
+    "live.games",
     "clock.local",
 ]
 

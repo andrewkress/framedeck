@@ -27,3 +27,7 @@ MLB is first. The optional adapter uses a configurable five-minute default and h
 ## NFL follow-up
 
 The default NFL adapter reads the unofficial ESPN team schedule without credentials. The BALLDONTLIE Games adapter remains available as a keyed alternative. The synthetic fixture includes an in-progress game, a kickoff crossing UTC midnight and an overtime final. Check the [setup instructions](../../README.md#nfl-scoreboard) before authenticated testing. Confirm the live status display, provider timing and offline fallback on the Pi.
+
+## Live games
+
+The [shared live slide](../../README.md#live-now) follows the scoreboards. Synthetic tests cover activation, simultaneous games, stale data, final results and the faster polling interval. An actual in-progress game still needs physical verification.

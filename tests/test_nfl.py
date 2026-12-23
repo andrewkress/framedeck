@@ -110,7 +110,7 @@ class NFLTests(unittest.TestCase):
             self.raw["plugins"][name]["enabled"] = True
         e = self.engine(True)
         now = e.wall(e.start)
-        self.assertEqual(len(e.views), 12)
+        self.assertEqual(len(e.views), 13)
         self.assertEqual(e.positions["nfl.scores"], 8)
         _, image = e.render("nfl.scores", [e.samples["nfl_games"]], False, now)
         with Image.open(ROOT / "tests/golden/nfl.png") as ref:

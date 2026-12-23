@@ -25,6 +25,7 @@ See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framede
 | weather.daily | daily | Keep ten periods and pair daytime with following night for up to four rows. |
 | weather.alerts | alerts | Show three severity-colored entries and overflow count or the confirmed clear panel. |
 | clock.local, clock.world | time | Use the configured local zone and ordered world_zones with zoneinfo. |
+| live.games | games and/or nfl_games | Share active scoreboard sources. Only show fresh in-progress favorites. |
 | nfl.scores | nfl_games | Use ESPN team schedules or batch BALLDONTLIE team IDs. Show local kickoff, live status, postponement or final result. |
 | sports.scores | games | Check the MLB schedule for one to three favorites. An empty window triggers a longer lookup once per local day. Deduplicate by game ID and show local time, inning or result. |
 | news.headlines | One source per active feed | Show up to three headlines per feed or in a combined view. The example uses a 72-hour cutoff. |
@@ -52,3 +53,5 @@ In `per_feed` mode, News.pages expands one configured slide into ordered (slide,
 ## Sports providers
 
 The sports plugin accepts league MLB, provider mlb_stats and team_ids. The independent nfl plugin accepts league NFL, provider espn or balldontlie and team_ids. Both default off in the example. Each has its own source, cache, worker and cadence. Only the BALLDONTLIE adapter reads BALLDONTLIE_API_KEY. The ESPN adapter uses public team schedules with different team IDs. Both adapters return games with an integer id, aware ISO start, phase (scheduled, live, final or inactive), display status and away/home objects with integer id, name and nullable score. The core records the fetch timestamp separately. The cache identity includes schema version, provider, league, ordered favorites and timezone. An empty games list is valid. Incomplete responses and invalid values retain the previous snapshot.
+
+The live view subscribes to enabled scoreboards without owning their requests, caches or workers. Its refresh interval caps the normal league interval near kickoff or first pitch and during play. Cached startup data requires a successful refresh before a game can be called live. The view filters stale sources independently. A hidden live view returns no image and is omitted from the export gallery.

@@ -15,7 +15,7 @@ sudo apt install python3-pil python3-numpy python3-requests python3-yaml fonts-d
 PYTHONPATH=src python3 -m framedeck -c config/framedeck.example.yaml --demo --export exports
 ```
 
-Open **exports/index.html** in a browser. It cycles through eight snapshots at the configured durations. Use the arrow keys or buttons to skip ahead. The page embeds the PNGs and works offline. Re-export to refresh its contents. Each PNG is also saved separately. Export includes hidden slides for inspection and overwrites matching files.
+Open **exports/index.html** in a browser. It cycles through eight snapshots at the configured durations. Use the arrow keys or buttons to skip ahead. The page embeds the PNGs and works offline. Re-export to refresh its contents. Each PNG is also saved separately. Export includes hidden weather slides for inspection, skips inactive live games and overwrites matching files.
 
 For a running desktop window, install python3-tk and python3-pil.imagetk and use **--preview** in place of **--export exports**. Escape closes the window. The GUI is optional. On other systems with Python 3.11+ and Tk available, install with `python3 -m pip install .` in a virtual environment and use `framedeck` instead of `PYTHONPATH=src python3 -m framedeck`.
 
@@ -87,6 +87,16 @@ mkdir -p exports
 sed -e '/^  sports:$/,+1s/enabled: false/enabled: true/' -e '/^  nfl:$/,+1s/enabled: false/enabled: true/' -e '/^  news:$/,+1s/enabled: false/enabled: true/' config/framedeck.example.yaml > exports/sports-demo.yaml
 PYTHONPATH=src python3 -m framedeck --demo -c exports/sports-demo.yaml --export exports/sports
 ```
+
+### Live now
+
+The optional `live.games` slide follows the two scoreboards. It appears during normal rotation only when a fresh league response reports a favorite playing. The regular scoreboards keep their spots. A single game gets the whole slide. Simultaneous games share it. The navigation dot stays reserved between games.
+
+![Simulated simultaneous games](tests/golden/live.png)
+
+For an existing setup, copy the `live` plugin block and `live.games` slide from the example. At least one league scoreboard must be enabled. Turn the slide off with `plugins.live.enabled: false` to keep only the normal scoreboards and polling intervals.
+
+The slide reuses each league's score request. With the example settings, polling accelerates from five minutes to one minute for that league during play and near a scheduled start (15 minutes before through one hour after). A scheduled time alone never activates the slide. The display uses provider updates and does not count down the game clock locally. A failed, overdue or unconfirmed cached feed cannot supply a live game. The slide disappears once no fresh games remain.
 
 ### MLB scoreboard
 

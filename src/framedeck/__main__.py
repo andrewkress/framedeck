@@ -21,6 +21,7 @@ def export(engine, path):
     engine.refresh(engine.start, now)
     alert = engine.alert_color(now)
     slides = []
+    hidden = 0
     for key, (_, _, _, sources) in engine.views.items():
         samples = [engine.samples[x] for x in sources if x in engine.samples]
         try:
@@ -36,13 +37,16 @@ def export(engine, path):
         except Exception as exc:
             logging.error("%s export failed: %s", key, type(exc).__name__)
             continue
+        if image is None:
+            hidden += 1
+            continue
         slides.append(engine.views[key][2])
         image.save(path / (key + ".png"))
         print(path / (key + ".png"))
 
     if slides:
         gallery(path, slides)
-    if len(slides) != len(engine.rotation.slides):
+    if len(slides) + hidden != len(engine.rotation.slides):
         raise SystemExit("Incomplete export")
 
 

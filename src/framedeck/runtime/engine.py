@@ -45,6 +45,8 @@ class Engine:
         self.period = {}
         self.samples = {}
         self.failed = set()
+        self.restored = set()
+        self.fast_period = {}
         slides = []
         self.jobs = {}
         self.frames = {}
@@ -72,6 +74,10 @@ class Engine:
                 slides.append(page)
                 self.views[page["id"]] = (plugin, view, page, sources)
             for source in dict.fromkeys(x for _, sources in pages for x in sources):
+                if name == "live":
+                    # Existing league providers own these sources and their caches.
+                    self.fast_period[source] = s["refresh_seconds"]
+                    continue
                 self.owners[source] = name
                 self.period[source] = min(
                     self.period.get(source, float("inf")), s["refresh_seconds"]
@@ -81,7 +87,9 @@ class Engine:
                     cached = self.caches[name].read(source)
                     if cached:
                         self.samples[source] = cached
+                        self.restored.add(source)
 
+        self.normal_period = self.period.copy()
         self.rotation = Rotation(slides)
         self.positions = {key: i for i, key in enumerate(self.views)}
 
@@ -134,6 +142,13 @@ class Engine:
                 try:
                     self.samples[source] = future.result()
                     self.failed.discard(source)
+                    self.restored.discard(source)
+                    if source in self.fast_period:
+                        games = self.samples[source].payload[source]
+                        delay = self.normal_period[source]
+                        if self.plugins["live"].near_game(source, games, now):
+                            delay = min(delay, self.fast_period[source])
+                        self.period[source] = delay
                     self.attempt[source] = 0
                 except Exception as exc:
                     self.failed.add(source)
@@ -156,6 +171,7 @@ class Engine:
     def is_stale(self, source, now):
         return source in self.samples and (
             source in self.failed
+            or (source in self.fast_period and source in self.restored)
             or now.timestamp() - self.samples[source].fetched.timestamp()
             > self.period[source] + 1
         )
@@ -174,10 +190,17 @@ class Engine:
             for a in samples:
                 data.update(a.payload)
         state = plugin.state(view, data, now, s)
+        if key == "live.games":
+            if not state.visible:
+                return state, None
+            playing = {league.source for league, _ in data["matches"]}
+            data["updated"] = min(
+                sample.fetched for sample in samples if playing.intersection(sample.payload)
+            ).astimezone(now.tzinfo)
         image = plugin.render(view, data, now)
         if image.mode != "RGB" or image.size != (480, 320):
             raise ValueError("invalid frame")
-        if stale and key not in ("astronomy.sky", "news.headlines"):
+        if stale and key not in ("astronomy.sky", "news.headlines", "live.games"):
             ImageDraw.Draw(image).text(
                 (330, 300), "STALE", anchor="ra", fill=YELLOW, font=font(10, True)
             )
@@ -207,6 +230,8 @@ class Engine:
                 try:
                     self.frames[key] = self.jobs[key].result()
                 except Exception as exc:
+                    if key == "live.games":
+                        self.frames.pop(key, None)
                     logging.error("%s render: %s", key, type(exc).__name__)
                 del self.jobs[key]
             if key in self.frames:
@@ -214,10 +239,15 @@ class Engine:
                 if state.expires <= now.timestamp():
                     del self.frames[key]
                     self.keys.pop(key, None)
-                elif view != "alerts" or self.keys[key][1:] == stamp[1:]:
+                elif key == "live.games":
+                    # Keep a displayed score through a routine re-render, but drop
+                    # it on stale data or once its replacement fails to render.
+                    if self.keys[key][2] == stale_sources:
+                        states[key] = state
+                elif key != "weather.alerts" or self.keys[key][1:] == stamp[1:]:
                     states[key] = state
             if self.keys.get(key) != stamp and key not in self.jobs:
-                if view == "alerts" and key not in states:
+                if key in ("weather.alerts", "live.games") and key not in states:
                     self.frames.pop(key, None)
                 self.keys[key] = stamp
                 self.jobs[key] = self.pools["render"].submit(

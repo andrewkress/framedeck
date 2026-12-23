@@ -66,7 +66,7 @@ def normalize(raw):
     phase = {"Live": "live", "Preview": "scheduled", "Final": "final"}.get(
         status["abstractGameState"], "inactive"
     )
-    if label.lower().startswith(("postponed", "cancel", "suspended", "delayed")):
+    if label.lower().startswith(("postponed", "cancel", "suspended", "delayed", "warmup", "pre-game")):
         phase = "inactive"
     line = raw.get("linescore") or {}
     if phase == "live" and line.get("currentInning"):

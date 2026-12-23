@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 VIEWS = {
+    "live": ["games"],
     "sports": ["scores"],
     "nfl": ["scores"],
     "news": ["headlines"],
@@ -57,6 +58,8 @@ def load(path):
     for name, settings in p.items():
         check(isinstance(settings, dict), name)
         enabled(settings, name)
+    if "live" in p:
+        fields(p["live"], "", "enabled")
     if "astronomy" in p:
         sky = p["astronomy"]
         fields(sky, "", "enabled latitude longitude location_name space_weather")
@@ -210,6 +213,8 @@ def load(path):
                 <= set("Extreme Severe Moderate Minor Unknown".split()),
                 key + " interrupt",
             )
+    if not any(s["id"] in ("sports.scores", "nfl.scores") for s in active):
+        active = [s for s in active if s["id"] != "live.games"]
     check(active, "slides (enable at least one slide and its plugin)")
     cfg["slides"] = active
     return cfg

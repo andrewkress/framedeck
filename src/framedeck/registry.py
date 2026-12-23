@@ -3,6 +3,7 @@ from pathlib import Path
 from .plugins.local import Linux, Local
 from .plugins.weather import Weather
 from .plugins.sports import MLB, Sports
+from .plugins.live import LiveGames
 from .plugins.nfl import NFL, ESPN
 from .plugins.nws import NWS
 from .plugins.news import News, FeedProvider
@@ -22,7 +23,8 @@ class Demo:
 def discover(cfg, demo):
     plugins = {}
     providers = {}
-    for name in {s["id"].split(".")[0] for s in cfg["slides"]}:
+    names = {s["id"].split(".")[0] for s in cfg["slides"]}
+    for name in names - {"live"}:
         try:
             options = {**cfg["plugins"][name], "timezone": cfg["timezone"]}
             factory = {
@@ -51,4 +53,7 @@ def discover(cfg, demo):
         except Exception as exc:
             plugins.pop(name, None)
             logging.error("%s initialization: %s", name, type(exc).__name__)
+    leagues = [plugins[k] for k in ("sports", "nfl") if k in plugins]
+    if "live" in names and leagues:
+        plugins["live"] = LiveGames(leagues)
     return plugins, providers

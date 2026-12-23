@@ -69,12 +69,19 @@ class FixScreenInfo(ctypes.Structure):
 
 
 def region(v, f):
+    # The Waveshare ILI9486 driver marks this packed RGB565 layout nonstandard.
+    ili9486_layout = (
+        f.id == b"fb_ili9486"
+        and v.nonstd == 1
+        and (v.xres_virtual, v.yres_virtual) == (480, 320)
+        and (f.line_length, f.smem_len) == (960, 307200)
+    )
     fields = [(x.offset, x.length, x.msb_right) for x in (v.red, v.green, v.blue)]
     if (
         (v.xres, v.yres, v.bits_per_pixel) != (480, 320, 16)
         or fields != [(11, 5, 0), (5, 6, 0), (0, 5, 0)]
         or v.grayscale
-        or v.nonstd
+        or (v.nonstd and not ili9486_layout)
         or v.transp.length
         or f.type
         or f.visual != 2

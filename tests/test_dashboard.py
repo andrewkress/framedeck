@@ -238,6 +238,24 @@ class Pixels(unittest.TestCase):
             b"".join(ref(*map(int, p)) for p in rgb.reshape(-1, 3)),
         )
 
+    def test_ili9486_nonstandard_flag(self):
+        v = VarScreenInfo(
+            xres=480, yres=320, xres_virtual=480, yres_virtual=320,
+            bits_per_pixel=16, nonstd=1, rotate=90,
+            red=Bitfield(11, 5, 0), green=Bitfield(5, 6, 0), blue=Bitfield(0, 5, 0),
+        )
+        f = FixScreenInfo(id=b"fb_ili9486", line_length=960, smem_len=307200, visual=2)
+        self.assertEqual(region(v, f), (0, 960))
+        for obj, key, bad in (
+            (f, "id", b"other"), (v, "nonstd", 2), (v.red, "offset", 0),
+            (f, "smem_len", 307201), (f, "visual", 3),
+        ):
+            old = getattr(obj, key)
+            setattr(obj, key, bad)
+            with self.assertRaises(ValueError):
+                region(v, f)
+            setattr(obj, key, old)
+
     def test_region(self):
         v = VarScreenInfo(
             xres=480,

@@ -18,6 +18,7 @@ plugins:
       max_age_minutes: 15
   weather:
     enabled: true
+    alert_icon: true  # Show active NWS alerts on every slide
     provider: nws
     location_name: Chicago
     latitude: 41.8781

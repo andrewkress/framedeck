@@ -148,3 +148,10 @@ def deck_dots(draw, index, count):
     for i in range(count):
         x = left + i * 12
         draw.ellipse((x, 304, x + 5, 309), fill=CYAN if i == index else (65, 82, 105))
+
+
+def alert_icon(draw, color):
+    """Draw a small warning triangle clear of the footer timestamp and dots."""
+    draw.polygon([(460, 296), (471, 314), (449, 314)], fill=color)
+    draw.rectangle((459, 302, 461, 308), fill=BG)
+    draw.rectangle((459, 310, 461, 312), fill=BG)

@@ -19,6 +19,7 @@ def export(engine, path):
         except Exception:
             pass  # refresh records errors and preserves cached data
     engine.refresh(engine.start, now)
+    alert = engine.alert_color(now)
     slides = []
     for key, (_, _, _, sources) in engine.views.items():
         samples = [engine.samples[x] for x in sources if x in engine.samples]
@@ -28,6 +29,7 @@ def export(engine, path):
                 samples,
                 any(x in engine.failed and x in engine.samples for x in sources),
                 now,
+                alert,
             )
         except Exception as exc:
             logging.error("%s export failed: %s", key, type(exc).__name__)

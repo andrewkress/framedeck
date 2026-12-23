@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from ..contracts import Snapshot
 from ..http import Retry
 from ..registry import discover
-from ..ui import ImageDraw, deck_dots, font, YELLOW
+from ..ui import ImageDraw, alert_icon, deck_dots, font, YELLOW
 from .cache import Cache
 from .scheduler import Rotation
 
@@ -126,7 +126,20 @@ class Engine:
                     self.fetch, name, source, now
                 )
 
-    def render(self, key, samples, stale, now):
+    def is_stale(self, source, now):
+        return source in self.samples and (
+            source in self.failed
+            or now.timestamp() - self.samples[source].fetched.timestamp()
+            > self.period[source] + 1
+        )
+
+    def alert_color(self, now):
+        if "alerts" in self.period:
+            return self.plugins["weather"].alert_color(
+                self.samples.get("alerts"), now, self.is_stale("alerts", now)
+            )
+
+    def render(self, key, samples, stale, now, alert=None):
         plugin, view, s, sources = self.views[key]
         data = {"stale": stale}
         if samples:
@@ -141,30 +154,27 @@ class Engine:
             ImageDraw.Draw(image).text(
                 (330, 300), "STALE", anchor="ra", fill=YELLOW, font=font(10, True)
             )
-        deck_dots(ImageDraw.Draw(image), self.positions[key], len(self.positions))
+        draw = ImageDraw.Draw(image)
+        deck_dots(draw, self.positions[key], len(self.positions))
+        if alert:
+            alert_icon(draw, alert)
         return state, self.prepare(image)
 
     def tick(self):
         mono = time.monotonic()
         now = self.wall(mono)
         self.refresh(mono, now)
+        alert = self.alert_color(now)
         states = {}
         for key, (_, view, s, sources) in self.views.items():
             samples = tuple(self.samples[x] for x in sources if x in self.samples)
-            stale = any(
-                x in self.samples
-                and (
-                    x in self.failed
-                    or now.timestamp() - self.samples[x].fetched.timestamp()
-                    > self.period[x] + 1
-                )
-                for x in sources
-            )
+            stale = any(self.is_stale(x, now) for x in sources)
             cadence = 60 if sources or key == "astronomy.sky" else s["refresh_seconds"]
             stamp = (
                 int(now.timestamp() // cadence),
                 tuple(a.fetched for a in samples),
                 stale,
+                alert,
             )
             if key in self.jobs and self.jobs[key].done():
                 try:
@@ -184,7 +194,7 @@ class Engine:
                     self.frames.pop(key, None)
                 self.keys[key] = stamp
                 self.jobs[key] = self.pools["render"].submit(
-                    self.render, key, samples, stale, now
+                    self.render, key, samples, stale, now, alert
                 )
 
         selected = self.rotation.select(mono, states)

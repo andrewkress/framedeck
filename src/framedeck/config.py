@@ -79,7 +79,8 @@ def load(path):
         )
     if "weather" in p:
         w = p["weather"]
-        fields(w, "provider location_name latitude longitude user_agent", "enabled")
+        fields(w, "provider location_name latitude longitude user_agent", "enabled alert_icon")
+        check(type(w.get("alert_icon", True)) is bool, "weather.alert_icon")
         check(
             w["provider"] == "nws"
             and -90 <= w["latitude"] <= 90

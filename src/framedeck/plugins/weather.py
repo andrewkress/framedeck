@@ -280,6 +280,25 @@ def validate(source, data):
 class Weather:
     def __init__(self, cfg):
         self.cfg = cfg
+        self._alert_sample = None
+
+    def alert_color(self, sample, now, stale):
+        if not self.cfg.get("alert_icon", True) or sample is None:
+            return None
+        # Parse dates only when the immutable snapshot changes.
+        if sample is not self._alert_sample:
+            self._severe_until = self._any_until = float("-inf")
+            for alert in sample.payload["alerts"]:
+                end = expiration(alert)
+                self._any_until = max(self._any_until, end)
+                if alert["properties"].get("severity", "").lower() in ("severe", "extreme"):
+                    self._severe_until = max(self._severe_until, end)
+            self._alert_sample = sample
+        if now.timestamp() >= self._any_until:
+            return None
+        if stale:
+            return MUTED
+        return RED if now.timestamp() < self._severe_until else YELLOW
 
     def sources(self, view):
         return ("hourly", "observation") if view == "current" else (view,)

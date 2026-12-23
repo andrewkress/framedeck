@@ -4,6 +4,8 @@ The versioned [example](../config/framedeck.example.yaml) selects built-in plugi
 
 Plugin and slide settings accept boolean enabled flags, default true. Validate the configuration before filtering. Instantiate providers only for active views. A shared source can still refresh for another enabled slide.
 
+Reserve pixels x=449–471, y=296–314 for the shared warning triangle. With weather.alerts enabled, the engine uses its existing snapshot for every slide, including PNG export. The optional boolean plugins.weather.alert_icon defaults to true. A temporarily hidden alert slide still monitors its feed. Disabling the slide stops monitoring. Icon changes invalidate prepared frames independently of slide timing and interruption priority.
+
 ## Interfaces
 
 See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framedeck/runtime/engine.py).

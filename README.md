@@ -4,6 +4,8 @@ FrameDeck defaults to eight 480×320 slides on a Linux RGB565 framebuffer. The w
 
 The bottom dots show your position across the whole deck. The cyan dot follows the current slide. Disabled slides drop out, while temporarily hidden slides keep their place. Weather header numbers count the four weather pages separately.
 
+When an NWS alert is active, a small triangle appears at the bottom right of every slide. Red means Severe or Extreme, amber covers other severities, and gray marks an unexpired cached alert when the feed is stale. Check the alerts slide for details. A missing icon can also mean alert data is unavailable. Set `plugins.weather.alert_icon: false` to hide the triangle without changing interruptions.
+
 ## Try the demo
 
 From the project root on Raspberry Pi OS Trixie or Debian, install the headless dependencies and generate a preview.

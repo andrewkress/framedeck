@@ -1,0 +1,10 @@
+{
+  "AAPL:NASDAQ": {"price": 218.42, "previous_close": 215.68, "currency": "USD", "as_of": "2026-12-18T19:59:00Z", "session": "open"},
+  "^DJI": {"price": 43280.42, "previous_close": 43492.15, "currency": "USD", "as_of": "2026-12-18T19:58:00Z", "session": "open"},
+  "^GSPC": {"price": 6018.74, "previous_close": 5990.12, "currency": "USD", "as_of": "2026-12-18T19:59:00Z", "session": "open"},
+  "MSFT:NASDAQ": {"price": 427.16, "previous_close": 430.39, "currency": "USD", "as_of": "2026-12-18T19:45:00Z", "session": "open", "delayed": true},
+  "NVDA:NASDAQ": {"price": 136.85, "previous_close": 135.55, "currency": "USD", "as_of": "2026-12-18T19:58:00Z", "session": "open"},
+  "AMZN:NASDAQ": {"price": 204.32, "previous_close": 204.32, "currency": "USD", "as_of": "2026-12-18T19:59:00Z", "session": "open"},
+  "SHOP:NASDAQ": {"price": 115.93, "previous_close": 114.25, "currency": "USD", "as_of": "2026-12-18T19:58:00Z", "session": "open"},
+  "SHOP:TSX": {"price": 159.80, "previous_close": null, "currency": "CAD", "as_of": "2026-12-17T21:00:00Z", "session": "closed"}
+}

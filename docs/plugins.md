@@ -27,6 +27,7 @@ See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framede
 | clock.local, clock.world | time | Use the configured local zone and ordered world_zones with zoneinfo. |
 | live.games | games and/or nfl_games | Share active scoreboard sources. Only show fresh in-progress favorites. |
 | nfl.scores | nfl_games | Use ESPN team schedules or batch BALLDONTLIE team IDs. Show local kickoff, live status, postponement or final result. |
+| stocks.watchlist | quotes | One to four stock prices or index levels and percentage changes from previous close. |
 | crypto.watchlist | crypto_prices | One to four assets in one currency with 24-hour change and local quote time. |
 | standings.table | standings_nfl, standings_mlb as selected | Generate ordered pages of up to eight teams. |
 | sports.scores | games | Check the MLB schedule for one to three favorites. An empty window triggers a longer lookup once per local day. Deduplicate by game ID and show local time, inning or result. |
@@ -71,3 +72,9 @@ Use [QuoteCard and draw_quotes](../src/framedeck/ui/quotes.py) for one to four o
 The [CoinGecko adapter](../src/framedeck/plugins/crypto.py) accepts a mapping of asset IDs to ticker labels and one quote currency. The provider returns currency and a crypto_prices dictionary keyed by ID. Each row includes a nonnegative price, nullable change in percentage points, provider timestamp in Unix seconds and boolean stale flag.
 
 The fetch worker merges a partial response with the previous snapshot. Live quotes more than one minute ahead of the request time are ignored. Missing, invalid or regressed rows retain their timestamps and are marked stale. An unusable batch leaves the cache untouched. Cache identity includes provider, schema, currency, sorted asset IDs and timezone. Transient failures wait at least 60 seconds before retrying and honor longer Retry-After values. See [watchlist setup](../README.md#configure-prices).
+
+## Stock providers
+
+The [stock plugin](../src/framedeck/plugins/stocks.py) accepts a quotes mapping keyed by TICKER:EXCHANGE or a supported index ID. [YahooChart](../src/framedeck/plugins/yahoo.py) checks the returned ticker and exchange or index type. It uses regularMarketTime, regularMarketPrice and chartPreviousClose. QuoteFile supports both indexes and listings. TwelveData supports listings only. See the [local JSON format](../README.md#local-json-without-an-api-key) for fields. The TwelveData adapter uses last_quote_at and matches returned symbols and exchanges together. Never infer live delivery from the session. The example disables the watchlist by default.
+
+The fetch worker merges rows with the previous immutable snapshot. Missing, older, invalid or future-dated rows (over 60 seconds ahead) keep their previous time and are marked stale. An entirely unusable live batch leaves the previous cache intact. Cache identity includes schema version, source provider, file path, sorted watchlist and timezone. Credentials never enter this identity. Throttled requests defer retries for at least 60 seconds and respect longer Retry-After delays.

@@ -1,6 +1,8 @@
 import json, logging
 from pathlib import Path
 from .plugins.local import Linux, Local
+from .plugins.yahoo import YahooChart
+from .plugins.stocks import Watchlist, QuoteFile, TwelveData
 from .plugins.crypto import Crypto, CoinGecko
 from .plugins.weather import Weather
 from .plugins.sports import MLB, Sports
@@ -30,6 +32,7 @@ def discover(cfg, demo):
         try:
             options = {**cfg["plugins"][name], "timezone": cfg["timezone"]}
             factory = {
+                "stocks": Watchlist,
                 "crypto": Crypto,
                 "weather": Weather,
                 "clock": Local,
@@ -43,6 +46,17 @@ def discover(cfg, demo):
             plugins[name] = factory(options)
             if name == "astronomy" and plugins[name].space_weather:
                 providers[name] = SpaceWeather(demo)
+            if name == "stocks":
+                if demo:
+                    providers[name] = QuoteFile(
+                        Path(__file__).with_name("stocks.json"), demo=True
+                    )
+                elif options["provider"] == "yahoo_chart":
+                    providers[name] = YahooChart(options["symbols"])
+                elif options["provider"] == "file":
+                    providers[name] = QuoteFile(Path(options["file"]).expanduser())
+                else:
+                    providers[name] = TwelveData(options["symbols"])
             if name == "crypto":
                 providers[name] = CoinGecko(options, demo)
             if name == "standings":

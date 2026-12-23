@@ -63,6 +63,11 @@ plugins:
       ethereum: ETH
       solana: SOL
       dogecoin: DOGE
+  stocks:
+    enabled: false
+    provider: yahoo_chart  # Unofficial US quotes. Alternatives are file and twelve_data.
+    symbols: ["AAPL:NASDAQ", "NVDA:NASDAQ", "^DJI", "^GSPC"]
+    # file: /var/lib/framedeck/quotes.json
   clock:
     enabled: true
     world_zones: [Europe/London, Asia/Tokyo]
@@ -90,6 +95,7 @@ slides:
   - {id: live.games, enabled: true, duration_seconds: 15, refresh_seconds: 60}
   - {id: standings.table, enabled: true, duration_seconds: 15, refresh_seconds: 1800}
   - {id: crypto.watchlist, enabled: true, duration_seconds: 15, refresh_seconds: 300}
+  - {id: stocks.watchlist, enabled: true, duration_seconds: 15, refresh_seconds: 900}
   - {id: clock.local, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: clock.world, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: system.summary, enabled: true, duration_seconds: 12, refresh_seconds: 5}

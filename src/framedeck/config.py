@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 VIEWS = {
+    "stocks": ["watchlist"],
     "crypto": ["watchlist"],
     "standings": ["table"],
     "live": ["games"],
@@ -177,6 +178,33 @@ def load(path):
             and all(positive(i) for i in ids)
             and len(set(ids)) == len(ids),
             f"{name}.team_ids (one to three distinct positive integers)",
+        )
+    if "stocks" in p:
+        stocks = p["stocks"]
+        fields(stocks, "provider symbols", "enabled file")
+        check(stocks["provider"] in ("twelve_data", "file", "yahoo_chart"), "stocks.provider")
+        if stocks["provider"] == "file":
+            check(
+                isinstance(stocks.get("file"), str) and stocks["file"].strip(),
+                "stocks.file",
+            )
+        symbols = stocks["symbols"]
+        check(
+            isinstance(symbols, list)
+            and 1 <= len(symbols) <= 4
+            and all(
+                isinstance(k, str)
+                and (
+                    (stocks["provider"] != "twelve_data" and k in ("^DJI", "^GSPC"))
+                    or (
+                        re.fullmatch(r"[A-Z0-9][A-Z0-9.-]{0,11}:[A-Z0-9]{1,12}", k)
+                        and (stocks["provider"] != "yahoo_chart" or k.endswith((":NASDAQ", ":NYSE")))
+                    )
+                )
+                for k in symbols
+            )
+            and len(set(symbols)) == len(symbols),
+            "stocks.symbols (one to four unique supported listings or indexes)",
         )
     if "crypto" in p:
         crypto = p["crypto"]

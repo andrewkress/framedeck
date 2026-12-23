@@ -14,6 +14,7 @@ The [architecture review](ARCHITECTURE.md#review-before-distribution) is approve
 | [News](docs/roadmap/news.md) | [Optional RSS and Atom feeds](README.md#optional-news-headlines) share one slide or get one slide per feed. Visual refinements are deferred. |
 | [Sports](docs/roadmap/sports.md) | Independent [MLB and NFL scoreboards](README.md#optional-sports-scoreboards), a conditional [Live Now slide](README.md#live-now) and [standings](README.md#standings) with optional pagination. |
 | [Cryptocurrency](docs/roadmap/crypto.md) | The optional [CoinGecko watchlist](README.md#optional-cryptocurrency-watchlist) shows one to four adaptive cards. The four-card layout was verified on the Pi. |
+| [Stocks and indexes](docs/roadmap/stocks.md) | The optional [watchlist](README.md#optional-stock-watchlist) supports Yahoo Finance, local JSON and Twelve Data. The four-card layout was verified on the Pi after crypto. |
 
 ### Remaining acceptance work
 
@@ -28,7 +29,6 @@ These local branches contain implementations and tests. Integrate one at a time 
 
 | Branch | Draft scope | Integration focus |
 | --- | --- | --- |
-| `draft/stocks` | Local JSON or Twelve Data quotes | Display rights, key handling and fallback per symbol |
 | `draft/calendar` | Merged, paginated agenda from up to eight read-only ICS feeds | Private feed URLs, Busy labels and deduplication across original calendar sources |
 | `draft/mqtt` | Read-only sensors and messages using optional Paho | TLS, stale readings and memory use under sustained broker traffic |
 

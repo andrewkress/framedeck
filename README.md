@@ -2,7 +2,7 @@
 
 FrameDeck defaults to eight 480×320 slides on a Linux RGB565 framebuffer. The weather plugin uses the National Weather Service for current conditions, six hourly periods, daily highs and lows, and local alerts. The clock shows local time and up to four world cities. The system monitor samples CPU, memory, disk, temperature and uptime. After weather alerts, a 15-second astronomy slide shows local daylight, the lunar phase and space weather.
 
-Optional slides include [RSS and Atom headlines](#optional-news-headlines), [MLB and NFL scoreboards](#optional-sports-scoreboards), [live games](#live-now), [standings](#standings) and a [CoinGecko watchlist](#optional-cryptocurrency-watchlist). Start with the [offline demo](#try-the-demo) or [install the systemd service](#install-the-systemd-service).
+Optional slides include [RSS and Atom headlines](#optional-news-headlines), [MLB and NFL scoreboards](#optional-sports-scoreboards), [live games](#live-now), [standings](#standings), a [CoinGecko watchlist](#optional-cryptocurrency-watchlist) and a [stock watchlist](#optional-stock-watchlist). Start with the [offline demo](#try-the-demo) or [install the systemd service](#install-the-systemd-service).
 
 The bottom dots show your position across the whole deck. The cyan dot follows the current slide. Disabled slides drop out, while temporarily hidden slides keep their place. Weather header numbers count the four weather pages separately.
 
@@ -196,6 +196,67 @@ Choose one to four [CoinGecko IDs](https://docs.coingecko.com/reference/coins-li
 Run without `--demo` for network data. FrameDeck batches the watchlist into one [Simple Price](https://docs.coingecko.com/reference/simple-price) request every 300 seconds by default. That is up to 8,928 scheduled calls in 31 days before retries and restarts. Check [CoinGecko limits and attribution](https://www.coingecko.com/en/api/pricing) before shortening the interval. FrameDeck credits CoinGecko on the slide and links to it in the gallery.
 
 The adapter uses public access by default. To use a [CoinGecko Demo API key](https://docs.coingecko.com/demo/reference/authentication), set `COINGECKO_DEMO_API_KEY` in your environment or in `/etc/framedeck/framedeck.env` for the installed service. Keep this file root-owned with mode 0600 and restart the service. Keep keys out of YAML and version control. FrameDeck's offline `--demo` flag never contacts CoinGecko, even when a key is set.
+
+## Optional stock watchlist
+
+Enable `plugins.stocks.enabled` in the [example](config/framedeck.example.yaml) and restart FrameDeck. For an existing installation, merge these entries into the current sections. Place the slide after crypto and before the clocks to match the example.
+
+```yaml
+plugins:
+  stocks:
+    enabled: true
+    provider: yahoo_chart
+    symbols: ["AAPL:NASDAQ", "NVDA:NASDAQ", "^DJI", "^GSPC"]
+slides:
+  - {id: stocks.watchlist, enabled: true, duration_seconds: 15, refresh_seconds: 900}
+```
+
+The cards resize to fit one to four symbols in list order. Apple and Nvidia show prices in USD. The [Dow Jones Industrial Average](https://finance.yahoo.com/quote/%5EDJI/) and [S&P 500](https://finance.yahoo.com/quote/%5EGSPC/) show index levels in points. DAY compares each value to its previous close. A dash means the reference close is missing or zero.
+
+Each card shows the local quote time or an older quote's date. Open and Closed describe the regular session. Prices may be delayed even during trading. A known delay displays Delayed. Failed, invalid or older updates retain the previous value marked Stale. Without a previous value the card displays Price unavailable. Disable either the plugin or slide to stop fetching.
+
+### Preview the watchlist
+
+To preview stocks without credentials or a Pi, run these commands from the project root with the dependencies above.
+
+```sh
+mkdir -p exports
+sed '/^  stocks:$/,+1s/enabled: false/enabled: true/' config/framedeck.example.yaml > exports/stocks-demo.yaml
+PYTHONPATH=src python3 -m framedeck --demo -c exports/stocks-demo.yaml --export exports/stocks
+```
+
+Open **exports/stocks/index.html**. Demo mode uses [synthetic quotes](src/framedeck/stocks.json). Other symbols have no demo data.
+
+![Stock watchlist with synthetic prices](tests/golden/stocks.png)
+
+### Yahoo Finance charts
+
+The optional `yahoo_chart` adapter uses an unofficial endpoint without credentials. It accepts US symbols qualified with `:NASDAQ` or `:NYSE` and the two index identifiers above. It requests one daily chart per symbol every 15 minutes by default and estimates the session from the regular trading window. Coverage, availability and delays can change. Check [Yahoo's terms](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html) before enabling automated access, caching or display. Use the file provider for data you supply yourself.
+
+### Local JSON without an API key
+
+Set `provider: file` and set `file` to an absolute path readable by the dashboard account, for example /var/lib/framedeck/quotes.json. Supply your own permitted data. FrameDeck reads up to 64 KiB per refresh. A separate process can update the file by atomic replacement. Here is one synthetic entry.
+
+```json
+{
+  "AAPL:NASDAQ": {
+    "price": 218.42,
+    "currency": "USD",
+    "as_of": "2026-12-18T19:59:00Z",
+    "previous_close": 215.68,
+    "session": "open",
+    "delayed": true
+  }
+}
+```
+
+Price, three-letter currency and an ISO timestamp with a timezone are required. Session accepts open, closed or unknown. Missing or zero prior close produces a dash. Percentages compare against the instrument's own previous close, without currency conversion.
+
+### Twelve Data
+
+Use `provider: twelve_data` with one to four exchange-qualified listings such as `AAPL:NASDAQ`. Remove the two Yahoo index IDs before switching. Review [plan coverage and display permissions](https://twelvedata.com/pricing) and allow for [per-symbol credit use](https://support.twelvedata.com/en/articles/5203360-batch-api-requests) even in a batch.
+
+Set `TWELVE_DATA_API_KEY` outside YAML. For a foreground Bash session, use `read -rsp 'Quote API key> ' TWELVE_DATA_API_KEY` followed by `export TWELVE_DATA_API_KEY`. For systemd, set `TWELVE_DATA_API_KEY=your-key` in /etc/framedeck/framedeck.env, owned by root with mode 0600. Restart the service. Without a key the adapter makes no request.
 
 ## Configure live data
 

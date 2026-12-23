@@ -20,6 +20,16 @@ class Engine:
         self.plugins, self.providers = discover(cfg, demo)
         self.cache = Cache(cfg)
         self.caches = {"weather": self.cache}
+        if "stocks" in self.plugins:
+            options = cfg["plugins"]["stocks"]
+            identity = [
+                1,
+                options["provider"],
+                options.get("file"),
+                sorted(options["symbols"]),
+                cfg["timezone"],
+            ]
+            self.caches["stocks"] = Cache(cfg, identity, self.plugins["stocks"].validate)
         if "crypto" in self.plugins:
             options = cfg["plugins"]["crypto"]
             identity = [
@@ -124,7 +134,7 @@ class Engine:
 
     def fetch(self, name, source, now):
         payload = self.providers[name].fetch(source, now)
-        if name in ("news", "crypto"):
+        if name in ("news", "crypto", "stocks"):
             previous = self.samples.get(source)
             payload = self.plugins[name].merge(
                 payload,
@@ -214,7 +224,7 @@ class Engine:
         image = plugin.render(view, data, now)
         if image.mode != "RGB" or image.size != (480, 320):
             raise ValueError("invalid frame")
-        if stale and key not in ("astronomy.sky", "news.headlines", "live.games", "crypto.watchlist"):
+        if stale and key not in ("astronomy.sky", "news.headlines", "live.games", "crypto.watchlist", "stocks.watchlist"):
             ImageDraw.Draw(image).text(
                 (330, 300), "STALE", anchor="ra", fill=YELLOW, font=font(10, True)
             )

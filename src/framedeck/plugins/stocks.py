@@ -171,7 +171,7 @@ class TwelveData:
         return {source: twelve_rows(response), "requested_at": now.timestamp()}
 
 
-class Watchlist:
+class StockWatchlist:
     def __init__(self, options):
         self.symbols = options["symbols"]
 

@@ -4,9 +4,9 @@ import time
 from datetime import datetime
 from fractions import Fraction
 
-from ..contracts import State
-from ..http import JsonClient
-from ..ui import (
+from ...contracts import State
+from ...http import JsonClient
+from ...ui import (
     BG,
     CYAN,
     MUTED,
@@ -216,7 +216,7 @@ class Standings:
     def pages(self, slide):
         for settings in self.groups:
             group = settings["group"]
-            key = "standings." + group.lower().replace(" ", "-")
+            key = "sports.standings." + group.lower().replace(" ", "-")
             league, members = GROUPS[group]
             pages = (
                 (len(members) + 7) // 8

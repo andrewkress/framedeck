@@ -32,7 +32,7 @@ class CryptoTests(unittest.TestCase):
         self.raw["slides"] = [
             s for s in self.raw["slides"] if s["id"] == "crypto.watchlist"
         ]
-        self.fixture = json.loads((ROOT / "src/framedeck/crypto.json").read_text())
+        self.fixture = json.loads((ROOT / "src/framedeck/fixtures/crypto.json").read_text())
 
     def engine(self, demo=False):
         self.path.write_text(yaml.safe_dump(self.raw, sort_keys=False))

@@ -35,7 +35,7 @@ class StocksTests(unittest.TestCase):
         self.raw["slides"] = [
             s for s in self.raw["slides"] if s["id"] == "stocks.watchlist"
         ]
-        self.rows = json.loads((ROOT / "src/framedeck/stocks.json").read_text())
+        self.rows = json.loads((ROOT / "src/framedeck/fixtures/stocks.json").read_text())
         self.symbols = self.opts["symbols"]
         self.api = dict(
             symbol="AAPL",

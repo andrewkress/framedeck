@@ -13,8 +13,10 @@ from PIL import Image
 
 # Opt in only for this demo. The live sampling pass below enables Linux alone.
 raw = yaml.safe_load(Path("config/framedeck.example.yaml").read_text())
-for name in ("news", "sports", "nfl", "standings", "crypto", "stocks"):
+for name in ("news", "crypto", "stocks"):
     raw["plugins"][name]["enabled"] = True
+for league in ("mlb", "nfl", "standings"):
+    raw["plugins"]["sports"][league]["enabled"] = True
 with TemporaryDirectory() as directory:
     path = Path(directory) / "demo.yaml"
     path.write_text(yaml.safe_dump(raw, sort_keys=False))
@@ -23,10 +25,10 @@ assert [s["id"] for s in cfg["slides"][3:13]] == [
     "weather.alerts",
     "astronomy.sky",
     "news.headlines",
-    "sports.scores",
-    "nfl.scores",
-    "live.games",
-    "standings.table",
+    "sports.mlb",
+    "sports.nfl",
+    "sports.live",
+    "sports.standings",
     "crypto.watchlist",
     "stocks.watchlist",
     "clock.local",
@@ -39,11 +41,11 @@ assert list(engine.views)[4:15] == [
     "astronomy.sky",
     "news.headlines",
     "news.headlines-2",
-    "sports.scores",
-    "nfl.scores",
-    "live.games",
-    "standings.nfc-north",
-    "standings.nfc",
+    "sports.mlb",
+    "sports.nfl",
+    "sports.live",
+    "sports.standings.nfc-north",
+    "sports.standings.nfc",
     "crypto.watchlist",
     "stocks.watchlist",
     "clock.local",

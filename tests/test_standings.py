@@ -8,7 +8,7 @@ from PIL import Image, ImageChops
 
 from framedeck.config import load
 from framedeck.runtime.engine import Engine
-from framedeck.plugins.standings import (
+from framedeck.plugins.sports.standings import (
     GROUPS,
     CONFERENCES,
     demo_table,
@@ -26,7 +26,7 @@ class StandingsTests(TestCase):
         self.path = Path(directory.name) / "test.yaml"
         self.raw = yaml.safe_load((ROOT / "config/framedeck.example.yaml").read_text())
         self.raw["cache_dir"] = directory.name
-        self.options = self.raw["plugins"]["standings"]
+        self.options = self.raw["plugins"]["sports"]["standings"]
         self.options["enabled"] = True
 
     def engine(self, demo=True):
@@ -36,15 +36,16 @@ class StandingsTests(TestCase):
         return engine
 
     def table(self, engine, key):
-        plugin, view, slide, sources = engine.views["standings." + key]
+        plugin, view, slide, sources = engine.views["sports.standings." + key]
         data = dict(engine.samples[sources[0]].payload)
         plugin.state(view, data, engine.wall(engine.start), slide)
         return data["rows"]
 
     @patch("requests.Session.get", side_effect=AssertionError)
     def test_preview(self, get):
-        for name in ("sports", "news", "nfl"):
-            self.raw["plugins"][name]["enabled"] = True
+        self.raw["plugins"]["news"]["enabled"] = True
+        for league in ("mlb", "nfl"):
+            self.raw["plugins"]["sports"][league]["enabled"] = True
         e = self.engine()
         self.assertEqual(len(e.views), 15)
         for group, ref, size in [("nfc-north", "north", 4), ("nfc", "nfc", 8)]:
@@ -52,7 +53,7 @@ class StandingsTests(TestCase):
             self.assertEqual(len(rows), size)
             self.assertEqual(rows, sorted(rows, key=percentage, reverse=True))
             _, img = e.render(
-                "standings." + group,
+                "sports.standings." + group,
                 [e.samples["standings_nfl"]],
                 False,
                 e.wall(e.start),
@@ -73,8 +74,8 @@ class StandingsTests(TestCase):
             ],
         )
         e = self.engine()
-        self.assertEqual(e.views["standings.al"][2]["duration_seconds"], 9)
-        self.assertNotIn("standings.al-2", e.views)
+        self.assertEqual(e.views["sports.standings.al"][2]["duration_seconds"], 9)
+        self.assertNotIn("sports.standings.al-2", e.views)
         for group, pages in [("NFL", 4), ("MLB", 4), ("NFC", 2), ("NL Central", 1)]:
             rows = []
             for number in range(1, pages + 1):
@@ -95,7 +96,7 @@ class StandingsTests(TestCase):
         e = self.engine()
         self.assertNotIn("standings_nfl", e.owners)
         self.assertEqual(len(self.table(e, "mlb")), 8)
-        self.assertNotIn("standings.mlb-2", e.views)
+        self.assertNotIn("sports.standings.mlb-2", e.views)
         self.options["enabled"] = False
         self.assertNotIn("standings", self.engine().providers)
 
@@ -114,7 +115,7 @@ class StandingsTests(TestCase):
 
     def test_cache_and_shared_fetch(self):
         self.raw["slides"] = [
-            s for s in self.raw["slides"] if s["id"] == "standings.table"
+            s for s in self.raw["slides"] if s["id"] == "sports.standings"
         ]
         self.options["groups"] = ["NFC North", "NFC", "NFL"]
         engine = self.engine(False)
@@ -162,3 +163,31 @@ class StandingsTests(TestCase):
     def test_ties(self):
         self.assertEqual(percentage(dict(wins=2, losses=2, ties=1)), 0.5)
         self.assertEqual(percentage(dict(wins=0, losses=0, ties=0)), 0)
+
+    def test_standings_only_and_legacy_layout(self):
+        self.raw["plugins"] = {"sports": {"standings": self.options}}
+        self.raw["slides"] = [
+            dict(id="sports.standings", duration_seconds=15, refresh_seconds=1800)
+        ]
+        grouped = self.engine()
+        self.assertEqual(
+            list(grouped.views), ["sports.standings.nfc-north", "sports.standings.nfc"]
+        )
+        self.assertEqual(set(grouped.providers), {"standings"})
+        self.raw["plugins"] = {"standings": self.options}
+        self.raw["slides"][0]["id"] = "standings.table"
+        old = self.engine()
+        self.assertEqual(list(old.views), list(grouped.views))
+        self.assertEqual(old.period, grouped.period)
+        self.assertEqual(old.caches["standings"].path, grouped.caches["standings"].path)
+
+    def test_reject_duplicate_standings(self):
+        self.raw["plugins"]["standings"] = self.options
+        with self.assertRaisesRegex(ValueError, "duplicate standings"):
+            self.engine()
+        del self.raw["plugins"]["standings"]
+        self.raw["slides"].append(
+            dict(id="standings.table", duration_seconds=5, refresh_seconds=60)
+        )
+        with self.assertRaisesRegex(ValueError, "slide sports.standings"):
+            self.engine()

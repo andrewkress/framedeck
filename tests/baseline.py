@@ -14,7 +14,7 @@ for i, period in enumerate(data["daily"]):
     if not period["isDaytime"]:
         period["startTime"] = data["daily"][i - 1]["startTime"].replace("T06", "T18")
 data["fetched_at"] = data["hourly"][0]["startTime"] = now.isoformat()
-(root / "src/framedeck/demo.json").write_text(json.dumps(data, indent=2) + "\n")
+(root / "src/framedeck/fixtures/weather.json").write_text(json.dumps(data, indent=2) + "\n")
 for i, page in enumerate(["current", "hourly", "daily", "alerts", "warnings"]):
     if i == 4:
         data["alerts"] = [

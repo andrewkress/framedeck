@@ -19,7 +19,7 @@ from framedeck.display.framebuffer import (
 from framedeck.runtime.scheduler import Rotation
 from framedeck.runtime.engine import Engine
 from framedeck.runtime.cache import Cache
-from framedeck.plugins.local import Linux
+from framedeck.plugins.system import LinuxMetrics
 from framedeck.plugins.nws import Retry, NWS
 from framedeck.plugins.weather import Weather, validate
 from framedeck.__main__ import export
@@ -222,7 +222,7 @@ class Dashboard(unittest.TestCase):
             self.assertEqual(get.call_args.kwargs["timeout"], (3, 10))
 
     def test_linux(self):
-        sampler = Linux("/")
+        sampler = LinuxMetrics("/")
         first = sampler.fetch("metrics", None)["metrics"]
         self.assertIsNone(first["cpu"])
         self.assertGreaterEqual(first["uptime"], 0)

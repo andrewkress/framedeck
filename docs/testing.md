@@ -8,9 +8,11 @@ PYTHONPATH=src python3 tests/smoke.py
 systemd-analyze verify deploy/framedeck.service
 ```
 
-The smoke test runs one accelerated seventeen-slide demo rotation with news, sports, standings, crypto and stocks enabled and an in-memory writer, checks both scoreboards follow news, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and demo.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
+The smoke test runs one accelerated seventeen-slide demo rotation with news, sports, standings, crypto and stocks enabled and an in-memory writer, checks both scoreboards follow news, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and fixtures/weather.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
 
 ## Automated checks
+
+- Check the example, slide catalog, plugin modules, factories and documented view IDs together in `tests/test_structure.py`. Verify all demo providers load from a clean package installation after moving fixtures.
 
 - Load the example and negative cases for YAML types, zones, IDs, unknown providers, missing environment variables and nonpositive intervals. Verify disabled plugins never initialize.
 - Advance fake monotonic time through rotation, independently due sources, shared-source coalescing, clock corrections, DST, hidden views, ties, duplicate events, expiry, preemption and resumption. Block a fake provider while asserting other slides still advance on time.
@@ -41,13 +43,13 @@ Test per-feed recovery, deduplication, malformed XML and headline expiry using s
 
 ## Sports
 
-Use synthetic schedules for MLB and both NFL adapters. Verify local times, unannounced kickoffs, live and final scores, duplicated matchups, offline recovery and offseason lookups. Check both league switches and compare the scoreboards in the full seventeen-slide demo.
+Use synthetic schedules for MLB and both NFL adapters. Verify local times, unannounced kickoffs, live and final scores, duplicated matchups, offline recovery and offseason lookups. Test grouped and legacy scoreboard and Live Now settings, duplicate slide aliases and the master switch with grouped standings. Verify the MLB adapter restores earlier cached schedules during an offline upgrade. Check the exported `sports.*` filenames, both league switches and compare the scoreboards in the full seventeen-slide demo.
 
 Verify [Live now](../tests/golden/live.png) with one and both league fixtures, a failed feed, restored cache, warmup, final scores and score updates while on screen. Check the regular rotation and exported gallery skip inactive games.
 
 ## Standings
 
-Compare the synthetic division and top-eight previews at 480×320. Verify rank continuity on extra pages, eight-team limits, shared requests, duplicate rejection and fallback to the last complete season snapshot. Verify related selections still work with the scoreboard switches off.
+Compare the synthetic division and top-eight previews at 480×320. Verify rank continuity on extra pages, eight-team limits, shared requests, duplicate rejection and fallback to the last complete season snapshot. Verify standings alone, with both scoreboards disabled, and with the legacy top-level format. Confirm both formats share cache paths.
 
 ## Cryptocurrency
 

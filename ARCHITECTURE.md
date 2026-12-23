@@ -19,8 +19,11 @@ src/framedeck/
     engine.py          source deadlines, retries, rendering and frame store
     cache.py           versioned snapshot storage
     scheduler.py       rotation, conditions and interruptions
-  demo.json            synthetic weather snapshot
-  ui/__init__.py       palette, fonts, icons, layout helpers
+  fixtures/            synthetic JSON by plugin and provider
+  http.py              bounded requests and retry signals
+  ui/
+    __init__.py        palette, fonts, icons, layout helpers
+    quotes.py          shared stock and crypto cards
   display/
     __init__.py        vectorized RGB565 encoder
     framebuffer.py     ioctl, mmap and frame copy
@@ -28,13 +31,27 @@ src/framedeck/
     gallery.py         self-contained HTML for exported slides
   plugins/
     weather.py         four weather views and alert state
-    nws.py             HTTP provider
-    local.py           clock views and Linux monitor
+    nws.py             National Weather Service adapter
+    astronomy.py       daylight, Moon and space weather
+    ephemeris.py       local Sun and Moon calculations
+    news.py            feed processing and headline views
+    sports/
+      mlb.py           MLB Stats API
+      nfl.py           ESPN and BALLDONTLIE
+      scoreboard.py    shared schedule validation, selection and rendering
+      live.py          conditional live games
+      standings.py     league tables and pagination
+    crypto.py          CoinGecko watchlist
+    stocks.py          stock and index watchlist, file and Twelve Data providers
+    yahoo.py           Yahoo Finance chart adapter
+    clock.py           local and world clocks
+    system.py          Linux metrics and system summary
 tests/
-  fixtures/
-  golden/
-  unit/
-  integration/
+  test_*.py            headless tests and configuration checks
+  golden/              reference PNGs
+  smoke.py             accelerated full rotation
+  baseline.py          explicit weather reference regeneration
+config/framedeck.example.yaml
 deploy/framedeck.service
 ```
 
@@ -46,7 +63,7 @@ Use Pillow and requests from the existing stack, PyYAML for configuration and Nu
 2. Use two fetch workers initially, with at most one in-flight job per source and one pending refresh per source. Keep a slot available for local sampling in release one. Never wait for a future on the scheduler. Group simultaneous weather work to reuse point metadata. Keep separate successes for observation, hourly, daily and alerts.
 3. Give HTTP requests connect/read timeouts (initially 3/10 seconds), bounded response sizes and a 45-second cooperative budget per job. Check remaining time between calls and chunks. Retry transient failures twice with jittered backoff (2 then 8 seconds), honoring longer Retry-After delays. Schedule retries outside workers. After exhaustion return to normal cadence. Reject malformed payloads and avoid retrying permanent client errors.
 4. Publish immutable snapshots by source and revision. Persist validated weather data on a worker as JSON keyed by schema, provider, location and source. Write a temporary sibling then atomically replace. Ignore corrupt or mismatched entries. Disk failure leaves memory usable. Keep original UTC success timestamps on failure and mark stale after a missed refresh. Show unavailable for unknown alerts, and distinguish stale reports from confirmed clear conditions. Never interrupt from stale or expired alerts. Resample clock and system locally at boot.
-5. A render worker evaluates plugin state, draws Pillow RGB images and packs frames ahead of selection. Invalidate on data, freshness, condition expiry or visible time changes, including the minute in weather headers. Coalesce pending work per slide, render in configuration order, and schedule another pass when inputs change during a render. Retain one completed packed frame per slide plus bounded working space. Seven packed frames cost about 2.05 MiB before temporary arrays and interpreter overhead.
+5. A render worker evaluates plugin state, draws Pillow RGB images and packs frames ahead of selection. Invalidate on data, freshness, condition expiry or visible time changes, including the minute in weather headers. Coalesce pending work per slide, render in configuration order, and schedule another pass when inputs change during a render. Retain one completed packed frame per slide plus bounded working space. Seventeen packed frames cost about 4.98 MiB before temporary arrays and interpreter overhead.
 6. The scheduler uses monotonic deadlines for durations and refreshes, aware wall time for labels and expiry. Select ready visible slides in YAML order. Skip missing frames and retain the last valid frame on render failure unless its condition expired. Updating a visible frame keeps its deadline. Poll at 150 ms on the Pi and 50 ms in Tk preview.
 7. Ordinary priority is zero. A fresh qualifying event with a new ID or revision can preempt a lower priority once its frame is ready. Choose highest priority then configuration order. Deduplicate per session, recheck eligibility before display and discard expired events. After one configured duration resume at the next ordinary slide, skipping an immediate duplicate when possible. If all slides are hidden, show local status and continue refreshing.
 

@@ -5,18 +5,30 @@ from zoneinfo import ZoneInfo
 import yaml
 
 VIEWS = {
-    "stocks": ["watchlist"],
-    "crypto": ["watchlist"],
-    "standings": ["table"],
-    "live": ["games"],
-    "sports": ["scores"],
-    "nfl": ["scores"],
-    "news": ["headlines"],
-    "weather": ["current", "hourly", "daily", "alerts"],
-    "clock": ["local", "world"],
-    "astronomy": ["sky"],
-    "system": ["summary"],
+    "weather": ("current", "hourly", "daily", "alerts"),
+    "astronomy": ("sky",),
+    "news": ("headlines",),
+    "sports": ("mlb", "nfl", "live", "standings"),
+    "crypto": ("watchlist",),
+    "stocks": ("watchlist",),
+    "clock": ("local", "world"),
+    "system": ("summary",),
 }
+
+LEGACY_SLIDES = {
+    "sports.scores": "sports.mlb",
+    "nfl.scores": "sports.nfl",
+    "live.games": "sports.live",
+    "standings.table": "sports.standings",
+}
+
+
+def slide_parts(key):
+    """Route sports.<feature> to its own plugin, preserving the public slide ID."""
+    name, view = key.split(".")
+    if name == "sports":
+        return view, view
+    return name, view
 
 
 def check(condition, path):
@@ -44,6 +56,31 @@ def enabled(settings, path):
     return flag
 
 
+def normalize_sports(plugins):
+    """Expand grouped settings into the existing provider and cache namespaces."""
+    group = plugins.get("sports")
+    if not isinstance(group, dict):
+        return
+    del plugins["sports"]
+    if "league" in group:
+        plugins["mlb"] = group
+        return
+    fields(group, "", "enabled " + " ".join(VIEWS["sports"]))
+    check(group.keys() & {"mlb", "nfl", "standings"}, "sports (configure mlb, nfl or standings)")
+    master = enabled(group, "sports")
+    for key in VIEWS["sports"]:
+        if key not in group:
+            continue
+        check(key not in plugins, f"duplicate {key} configuration")
+        settings = group[key]
+        check(isinstance(settings, dict), "sports." + key)
+        active = enabled(settings, "sports." + key)
+        plugins[key] = dict(settings, enabled=master and active)
+        if key in ("mlb", "nfl"):
+            check("league" not in settings, f"sports.{key} already identifies the league")
+            plugins[key]["league"] = key.upper()
+
+
 def load(path):
     cfg = yaml.safe_load(Path(path).read_text())
     fields(cfg, "version timezone theme display cache_dir plugins slides")
@@ -58,12 +95,13 @@ def load(path):
     )
     check(isinstance(cfg["cache_dir"], str) and isinstance(d["device"], str), "paths")
     p = cfg["plugins"]
-    fields(p, "", " ".join(VIEWS))
+    fields(p, "", "nfl live standings " + " ".join(VIEWS))
+    normalize_sports(p)
     for name, settings in p.items():
         check(isinstance(settings, dict), name)
         enabled(settings, name)
     if "standings" in p:
-        from .plugins.standings import GROUPS
+        from .plugins.sports.standings import GROUPS
 
         settings = p["standings"]
         fields(settings, "groups", "enabled show_all")
@@ -160,7 +198,7 @@ def load(path):
             )
             seen_urls.add(url)
     for name, league, providers in [
-        ("sports", "MLB", ("mlb_stats",)),
+        ("mlb", "MLB", ("mlb_stats",)),
         ("nfl", "NFL", ("espn", "balldontlie")),
     ]:
         if name not in p:
@@ -267,18 +305,22 @@ def load(path):
     active = []
     seen = set()
     check(isinstance(cfg["slides"], list) and cfg["slides"], "slides")
+    valid_slides = {f"{name}.{view}" for name, views in VIEWS.items() for view in views}
     for s in cfg["slides"]:
         fields(
             s, "id duration_seconds refresh_seconds", "visible_when interrupt enabled"
         )
+        # Normalize before duplicate checks.
         key = s["id"]
+        check(isinstance(key, str), "slide id")
+        key = s["id"] = LEGACY_SLIDES.get(key, key)
         check(
-            key in {f"{k}.{v}" for k in p for v in VIEWS[k]} and key not in seen,
+            key in valid_slides and slide_parts(key)[0] in p and key not in seen,
             "slide " + str(key),
         )
         seen.add(key)
-        if enabled(s, key) and p[key.split(".")[0]].get("enabled", True):
-            if key == "standings.table":
+        if enabled(s, key) and p[slide_parts(key)[0]].get("enabled", True):
+            if key == "sports.standings":
                 check(
                     any(g.get("enabled", True) for g in p["standings"]["groups"]),
                     "standings (enable at least one group)",
@@ -311,8 +353,8 @@ def load(path):
                 <= set("Extreme Severe Moderate Minor Unknown".split()),
                 key + " interrupt",
             )
-    if not any(s["id"] in ("sports.scores", "nfl.scores") for s in active):
-        active = [s for s in active if s["id"] != "live.games"]
+    if not any(s["id"] in ("sports.mlb", "sports.nfl") for s in active):
+        active = [s for s in active if s["id"] != "sports.live"]
     check(active, "slides (enable at least one slide and its plugin)")
     cfg["slides"] = active
     return cfg

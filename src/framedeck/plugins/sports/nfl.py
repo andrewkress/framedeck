@@ -1,12 +1,11 @@
-"""BALLDONTLIE NFL games adapter for the shared scoreboard."""
+"""NFL schedule adapters for the shared scoreboard."""
 
-import json
 import os
 import time
 from datetime import timedelta
-from pathlib import Path
 
-from ..http import JsonClient
+from ...fixtures import load_fixture
+from ...http import JsonClient
 
 ORIGIN = "https://api.balldontlie.io"
 
@@ -30,14 +29,12 @@ def normalize(raw):
     return game
 
 
-class NFL:
+class BallDontLieNFL:
     def __init__(self, options, demo=False):
         self.ids = options["team_ids"]
         self.client = None if demo else JsonClient(ORIGIN)
         if demo:
-            self.fixture = json.loads(
-                Path(__file__).resolve().parents[1].joinpath("nfl.json").read_text()
-            )
+            self.fixture = load_fixture("nfl_balldontlie")
 
     def fetch(self, source, now):
         if self.client is None:
@@ -108,7 +105,7 @@ def espn_game(event):
     return game
 
 
-class ESPN:
+class ESPNNFL:
     """Unofficial keyless NFL team schedules, isolated from the scoreboard."""
 
     origin = "https://site.api.espn.com"
@@ -117,9 +114,7 @@ class ESPN:
         self.ids = options["team_ids"]
         self.client = None if demo else JsonClient(self.origin)
         if demo:
-            self.fixture = json.loads(
-                Path(__file__).resolve().parents[1].joinpath("packers.json").read_text()
-            )
+            self.fixture = load_fixture("nfl_espn")
 
     def fetch(self, source, now):
         if not self.client:

@@ -1,16 +1,15 @@
 """Bounded RSS and Atom ingestion. Article links are identifiers only."""
 
 import hashlib
-import json
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
-from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from xml.etree import ElementTree as ET
 
 from ..contracts import State
+from ..fixtures import load_fixture
 from ..http import HttpClient, Retry
 from ..ui import (
     BG,
@@ -165,9 +164,7 @@ class FeedProvider:
         self.feeds = feeds
         self.clients = {}
         if demo:
-            self.fixture = json.loads(
-                Path(__file__).resolve().parents[1].joinpath("news.json").read_text()
-            )
+            self.fixture = load_fixture("news")
         else:
             for source, feed in feeds.items():
                 self.clients[source] = HttpClient(

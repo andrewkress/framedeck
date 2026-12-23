@@ -1,13 +1,12 @@
 """Local sky calculations and optional NOAA SWPC planetary Kp estimates."""
 
-import json
 import time
 from datetime import datetime, timezone, timedelta
 from functools import lru_cache
 from math import cos, radians, sqrt
-from pathlib import Path
 
 from ..contracts import State
+from ..fixtures import load_fixture
 from ..http import JsonClient
 from ..ui import (
     BG,
@@ -52,13 +51,7 @@ class SpaceWeather:
     def __init__(self, demo):
         self.client = None if demo else JsonClient(ORIGIN)
         if demo:
-            self.fixture = json.loads(
-                Path(__file__)
-                .resolve()
-                .parents[1]
-                .joinpath("astronomy.json")
-                .read_text()
-            )
+            self.fixture = load_fixture("astronomy")
 
     @staticmethod
     def validate(source, data):

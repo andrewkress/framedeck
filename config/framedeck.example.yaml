@@ -8,14 +8,26 @@ display:
   height: 320
   format: rgb565
 cache_dir: /var/cache/framedeck
+
+# Settings follow the default slide order. Only the slides list controls rotation.
 # Set enabled to false on a plugin or individual slide, then restart.
 plugins:
+  weather:
+    enabled: true
+    alert_icon: true  # Show active NWS alerts on every slide
+    provider: nws
+    location_name: Chicago
+    latitude: 41.8781
+    longitude: -87.6298
+    user_agent: "FrameDeck/0.1 (replace-me@example.org)"
+
   astronomy:
     enabled: true
     # Inherits weather coordinates and location_name unless overridden here.
     space_weather:
       enabled: true
       max_age_minutes: 15
+
   news:
     enabled: false
     layout: per_feed  # or combined for a single mixed slide
@@ -27,32 +39,26 @@ plugins:
       - label: BBC World
         url: https://feeds.bbci.co.uk/news/world/rss.xml
         enabled: true
-  standings:
-    enabled: false
-    show_all: false  # Top eight unless overridden on a group
-    groups:
-      - NFC North
-      - {group: NFC, show_all: false}
-  live:
-    enabled: true  # Uses enabled scoreboards only
-  nfl:
-    enabled: false
-    league: NFL
-    provider: espn
-    team_ids: [9]  # Green Bay Packers (ESPN)
+
   sports:
-    enabled: false
-    league: MLB
-    provider: mlb_stats
-    team_ids: [158]  # Milwaukee Brewers
-  weather:
-    enabled: true
-    alert_icon: true  # Show active NWS alerts on every slide
-    provider: nws
-    location_name: Chicago
-    latitude: 41.8781
-    longitude: -87.6298
-    user_agent: "FrameDeck/0.1 (replace-me@example.org)"
+    enabled: true  # Master switch for scoreboards, live games and standings
+    mlb:
+      enabled: false
+      provider: mlb_stats
+      team_ids: [158]  # Milwaukee Brewers
+    nfl:
+      enabled: false
+      provider: espn
+      team_ids: [9]  # Green Bay Packers (ESPN)
+    live:
+      enabled: true  # Uses enabled scoreboards only
+    standings:
+      enabled: false
+      show_all: false  # Top eight unless overridden on a group
+      groups:
+        - NFC North
+        - {group: NFC, show_all: false}
+
   crypto:
     enabled: false
     provider: coingecko
@@ -63,17 +69,21 @@ plugins:
       ethereum: ETH
       solana: SOL
       dogecoin: DOGE
+
   stocks:
     enabled: false
     provider: yahoo_chart  # Unofficial US quotes. Alternatives are file and twelve_data.
     symbols: ["AAPL:NASDAQ", "NVDA:NASDAQ", "^DJI", "^GSPC"]
     # file: /var/lib/framedeck/quotes.json
+
   clock:
     enabled: true
     world_zones: [Europe/London, Asia/Tokyo]
+
   system:
     enabled: true
     disk_path: /
+
 # Bottom dots follow enabled slides in this order.
 slides:
   - {id: weather.current, enabled: true, duration_seconds: 18, refresh_seconds: 600}
@@ -89,11 +99,11 @@ slides:
       priority: 100
   - {id: astronomy.sky, enabled: true, duration_seconds: 15, refresh_seconds: 300}
   - {id: news.headlines, enabled: true, duration_seconds: 15, refresh_seconds: 900}
-  - {id: sports.scores, enabled: true, duration_seconds: 15, refresh_seconds: 300}
-  - {id: nfl.scores, enabled: true, duration_seconds: 15, refresh_seconds: 300}
+  - {id: sports.mlb, enabled: true, duration_seconds: 15, refresh_seconds: 300}
+  - {id: sports.nfl, enabled: true, duration_seconds: 15, refresh_seconds: 300}
   # Poll more often near game time and while playing. Hidden between games.
-  - {id: live.games, enabled: true, duration_seconds: 15, refresh_seconds: 60}
-  - {id: standings.table, enabled: true, duration_seconds: 15, refresh_seconds: 1800}
+  - {id: sports.live, enabled: true, duration_seconds: 15, refresh_seconds: 60}
+  - {id: sports.standings, enabled: true, duration_seconds: 15, refresh_seconds: 1800}
   - {id: crypto.watchlist, enabled: true, duration_seconds: 15, refresh_seconds: 300}
   - {id: stocks.watchlist, enabled: true, duration_seconds: 15, refresh_seconds: 900}
   - {id: clock.local, enabled: true, duration_seconds: 10, refresh_seconds: 60}

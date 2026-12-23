@@ -2,8 +2,8 @@
 
 from datetime import datetime
 
-from ..contracts import State
-from ..ui import (
+from ...contracts import State
+from ...ui import (
     BG,
     CYAN,
     GREEN,

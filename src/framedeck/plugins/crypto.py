@@ -1,13 +1,12 @@
 """CoinGecko prices keyed by unique coin ID, independent of ticker labels."""
 
-import json
 import math
 import os
 import time
 from datetime import datetime, timezone
-from pathlib import Path
 
 from ..contracts import State
+from ..fixtures import load_fixture
 from ..http import JsonClient, Retry
 from ..ui import BG, MUTED, Image, ImageDraw, font, header
 from ..ui.quotes import QuoteCard, draw_quotes
@@ -37,9 +36,7 @@ class CoinGecko:
         self.ids = list(options["assets"])
         self.client = None if demo else JsonClient(ORIGIN)
         if demo:
-            self.fixture = json.loads(
-                Path(__file__).resolve().parents[1].joinpath("crypto.json").read_text()
-            )
+            self.fixture = load_fixture("crypto")
 
     def fetch(self, source, now):
         if self.client is None:

@@ -9,8 +9,8 @@ import yaml
 from PIL import Image, ImageChops
 
 from framedeck.config import load
-from framedeck.plugins.nfl import MissingNFLKey, normalize, espn_game
-from framedeck.plugins.sports import select_games
+from framedeck.plugins.sports.nfl import MissingNFLKey, normalize, espn_game
+from framedeck.plugins.sports.scoreboard import select_games
 from framedeck.runtime.engine import Engine
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,13 +23,17 @@ class NFLTests(unittest.TestCase):
         self.path = Path(directory.name) / "demo.yaml"
         self.raw = yaml.safe_load((ROOT / "config/framedeck.example.yaml").read_text())
         self.raw["cache_dir"] = directory.name
-        self.raw["plugins"]["nfl"]["enabled"] = True
-        self.raw["plugins"]["sports"]["enabled"] = True
-        self.raw["plugins"]["nfl"].update(provider="balldontlie", team_ids=[6, 14, 18])
+        self.raw["plugins"]["sports"]["nfl"]["enabled"] = True
+        self.raw["plugins"]["sports"]["mlb"]["enabled"] = True
+        self.raw["plugins"]["sports"]["nfl"].update(
+            provider="balldontlie", team_ids=[6, 14, 18]
+        )
         self.raw["slides"] = [
-            s for s in self.raw["slides"] if s["id"].endswith(".scores")
+            s for s in self.raw["slides"] if s["id"] in ("sports.mlb", "sports.nfl")
         ]
-        self.fixture = json.loads((ROOT / "src/framedeck/nfl.json").read_text())
+        self.fixture = json.loads(
+            (ROOT / "src/framedeck/fixtures/nfl_balldontlie.json").read_text()
+        )
 
     def engine(self, demo=False):
         self.path.write_text(yaml.safe_dump(self.raw))
@@ -40,8 +44,8 @@ class NFLTests(unittest.TestCase):
     @patch("requests.Session.get", side_effect=AssertionError)
     def test_both_leagues_offline(self, get):
         e = self.engine(True)
-        self.assertEqual(e.owners, {"games": "sports", "nfl_games": "nfl"})
-        self.assertNotEqual(e.caches["sports"].path, e.caches["nfl"].path)
+        self.assertEqual(e.owners, {"mlb_games": "mlb", "nfl_games": "nfl"})
+        self.assertNotEqual(e.caches["mlb"].path, e.caches["nfl"].path)
         games = e.samples["nfl_games"]
         now = e.wall(e.start)
         cards = select_games(games.payload["nfl_games"], [6, 901, 14], now)
@@ -52,16 +56,16 @@ class NFLTests(unittest.TestCase):
         get.assert_not_called()
 
     def test_independent_switches(self):
-        self.raw["plugins"]["sports"]["enabled"] = False
-        with patch("framedeck.registry.MLB") as mlb:
+        self.raw["plugins"]["sports"]["mlb"]["enabled"] = False
+        with patch("framedeck.registry.MLBStats") as mlb:
             self.assertEqual(list(self.engine().providers), ["nfl"])
             mlb.assert_not_called()
-        self.raw["plugins"]["sports"]["enabled"] = True
-        next(s for s in self.raw["slides"] if s["id"] == "nfl.scores")[
+        self.raw["plugins"]["sports"]["mlb"]["enabled"] = True
+        next(s for s in self.raw["slides"] if s["id"] == "sports.nfl")[
             "enabled"
         ] = False
-        with patch("framedeck.registry.NFL") as nfl:
-            self.assertEqual(list(self.engine().providers), ["sports"])
+        with patch("framedeck.registry.BallDontLieNFL") as nfl:
+            self.assertEqual(list(self.engine().providers), ["mlb"])
             nfl.assert_not_called()
 
     @patch.dict(os.environ, {"BALLDONTLIE_API_KEY": "test-only"})
@@ -87,7 +91,7 @@ class NFLTests(unittest.TestCase):
                     restarted.fetch("nfl", "nfl_games", restarted.wall(restarted.start))
                 get.assert_not_called()
             self.assertEqual(restarted.samples["nfl_games"], snap)
-        self.raw["plugins"]["nfl"]["team_ids"] = [14]
+        self.raw["plugins"]["sports"]["nfl"]["team_ids"] = [14]
         self.assertNotIn("nfl_games", self.engine().samples)
 
     def test_postponed_and_shutout(self):
@@ -99,26 +103,27 @@ class NFLTests(unittest.TestCase):
         self.assertIsNone(game["home"]["score"])
 
     def test_wrong_provider_rejected(self):
-        self.raw["plugins"]["nfl"]["provider"] = "mlb_stats"
+        self.raw["plugins"]["sports"]["nfl"]["provider"] = "mlb_stats"
         with self.assertRaisesRegex(ValueError, "nfl provider"):
             self.engine()
 
     @patch("requests.Session.get", side_effect=AssertionError)
     def test_packers_demo(self, get):
         self.raw = yaml.safe_load((ROOT / "config/framedeck.example.yaml").read_text())
-        for name in ("news", "sports", "nfl"):
-            self.raw["plugins"][name]["enabled"] = True
+        self.raw["plugins"]["news"]["enabled"] = True
+        for league in ("mlb", "nfl"):
+            self.raw["plugins"]["sports"][league]["enabled"] = True
         e = self.engine(True)
         now = e.wall(e.start)
         self.assertEqual(len(e.views), 13)
-        self.assertEqual(e.positions["nfl.scores"], 8)
-        _, image = e.render("nfl.scores", [e.samples["nfl_games"]], False, now)
+        self.assertEqual(e.positions["sports.nfl"], 8)
+        _, image = e.render("sports.nfl", [e.samples["nfl_games"]], False, now)
         with Image.open(ROOT / "tests/golden/nfl.png") as ref:
             self.assertIsNone(ImageChops.difference(image, ref).getbbox())
         get.assert_not_called()
 
     def test_espn_schedule(self):
-        self.raw["plugins"]["nfl"].update(provider="espn", team_ids=[9])
+        self.raw["plugins"]["sports"]["nfl"].update(provider="espn", team_ids=[9])
         e = self.engine()
         competition = {
             "status": {

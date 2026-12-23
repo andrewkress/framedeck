@@ -4,7 +4,8 @@ from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from ..contracts import Snapshot
 from ..http import Retry
-from ..plugins.sports import validate_scores
+from ..config import slide_parts
+from ..plugins.sports.scoreboard import validate_scores
 from ..registry import discover
 from ..ui import ImageDraw, alert_icon, deck_dots, font, YELLOW
 from .cache import Cache
@@ -52,7 +53,7 @@ class Engine:
             self.caches["standings"] = Cache(cfg, [1,"espn","standings"], self.plugins["standings"].validate)
         if "news" in self.plugins:
             self.caches["news"] = Cache(cfg, [1, "news"], self.plugins["news"].validate)
-        for name in ("sports", "nfl"):
+        for name in ("mlb", "nfl"):
             if name not in self.plugins:
                 continue
             options = cfg["plugins"][name]
@@ -82,7 +83,7 @@ class Engine:
             for k in [*self.providers, "render"]
         }
         for s in cfg["slides"]:
-            name, view = s["id"].split(".")
+            name, view = slide_parts(s["id"])
             if name not in self.plugins:
                 continue
             plugin = self.plugins[name]
@@ -109,6 +110,11 @@ class Engine:
                 self.due[source] = 0
                 if not demo and name in self.caches:
                     cached = self.caches[name].read(source)
+                    # Older installations stored MLB schedules under "games".
+                    if cached is None and source == "mlb_games":
+                        old = self.caches[name].read("games")
+                        if old:
+                            cached = Snapshot({source: old.payload["games"]}, old.fetched)
                     if cached:
                         self.samples[source] = cached
                         self.restored.add(source)
@@ -214,7 +220,7 @@ class Engine:
             for a in samples:
                 data.update(a.payload)
         state = plugin.state(view, data, now, s)
-        if key == "live.games":
+        if key == "sports.live":
             if not state.visible:
                 return state, None
             playing = {league.source for league, _ in data["matches"]}
@@ -224,7 +230,7 @@ class Engine:
         image = plugin.render(view, data, now)
         if image.mode != "RGB" or image.size != (480, 320):
             raise ValueError("invalid frame")
-        if stale and key not in ("astronomy.sky", "news.headlines", "live.games", "crypto.watchlist", "stocks.watchlist"):
+        if stale and key not in ("astronomy.sky", "news.headlines", "sports.live", "crypto.watchlist", "stocks.watchlist"):
             ImageDraw.Draw(image).text(
                 (330, 300), "STALE", anchor="ra", fill=YELLOW, font=font(10, True)
             )
@@ -254,7 +260,7 @@ class Engine:
                 try:
                     self.frames[key] = self.jobs[key].result()
                 except Exception as exc:
-                    if key == "live.games":
+                    if key == "sports.live":
                         self.frames.pop(key, None)
                     logging.error("%s render: %s", key, type(exc).__name__)
                 del self.jobs[key]
@@ -263,7 +269,7 @@ class Engine:
                 if state.expires <= now.timestamp():
                     del self.frames[key]
                     self.keys.pop(key, None)
-                elif key == "live.games":
+                elif key == "sports.live":
                     # Keep a displayed score through a routine re-render, but drop
                     # it on stale data or once its replacement fails to render.
                     if self.keys[key][2] == stale_sources:
@@ -271,7 +277,7 @@ class Engine:
                 elif key != "weather.alerts" or self.keys[key][1:] == stamp[1:]:
                     states[key] = state
             if self.keys.get(key) != stamp and key not in self.jobs:
-                if key in ("weather.alerts", "live.games") and key not in states:
+                if key in ("weather.alerts", "sports.live") and key not in states:
                     self.frames.pop(key, None)
                 self.keys[key] = stamp
                 self.jobs[key] = self.pools["render"].submit(

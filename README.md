@@ -80,45 +80,76 @@ The example checks each feed every 900 seconds. The three newest distinct headli
 
 ## Optional sports scoreboards
 
-Enable `plugins.sports.enabled` for MLB and `plugins.nfl.enabled` for NFL independently. On an existing installation add the corresponding plugin settings and slides from the [example](config/framedeck.example.yaml). Both are off by default. Each scoreboard displays for 15 seconds after news and refreshes every five minutes. Times use the configured local zone. Scores may be delayed. The footer shows the last successful fetch.
+Set `plugins.sports.mlb.enabled` or `plugins.sports.nfl.enabled` to true in the [example](config/framedeck.example.yaml). Both leagues start off. The parent switch `plugins.sports.enabled` pauses both scoreboards, Live Now and grouped standings while preserving individual settings.
+
+```yaml
+plugins:
+  sports:
+    enabled: true
+    mlb:
+      enabled: true
+      provider: mlb_stats
+      team_ids: [158]
+    nfl:
+      enabled: true
+      provider: espn
+      team_ids: [9]
+    live:
+      enabled: true
+    standings:
+      enabled: true
+      groups: [NFC North, NFC]
+slides:
+  - {id: sports.mlb, duration_seconds: 15, refresh_seconds: 300}
+  - {id: sports.nfl, duration_seconds: 15, refresh_seconds: 300}
+  - {id: sports.live, duration_seconds: 15, refresh_seconds: 60}
+  - {id: sports.standings, duration_seconds: 15, refresh_seconds: 1800}
+```
+
+Existing configurations still work. To migrate, move the old MLB settings under `plugins.sports.mlb` and the old top-level NFL settings under `plugins.sports.nfl`. Keep each league's switch and remove both `league` fields. Rename `sports.scores` to `sports.mlb` and `nfl.scores` to `sports.nfl` in the slides list. Restart FrameDeck after editing.
+
+Exports use the slide IDs as filenames, including `sports.mlb.png`, `sports.nfl.png` and `sports.live.png`. Each standings page adds its group name, such as `sports.standings.nfc-north.png`. Update scripts that read the old filenames.
+
+Each scoreboard displays for 15 seconds after news and refreshes every five minutes. Times use the configured local zone. Scores may be delayed. The footer shows the last successful fetch.
 
 With one favorite, each slide shows up to three games, prioritizing live play and including a recent result when available. With two or three favorites, the slide chooses one game per team and combines shared matchups. Visitors appear above the home team. Preview the scoreboards and Live Now with fictional results.
 
 ```sh
 mkdir -p exports
-sed -e '/^  sports:$/,+1s/enabled: false/enabled: true/' -e '/^  nfl:$/,+1s/enabled: false/enabled: true/' -e '/^  news:$/,+1s/enabled: false/enabled: true/' config/framedeck.example.yaml > exports/sports-demo.yaml
+sed -E -e '/^    (mlb|nfl):$/,+1s/enabled: false/enabled: true/' -e '/^  news:$/,+1s/enabled: false/enabled: true/' config/framedeck.example.yaml > exports/sports-demo.yaml
 PYTHONPATH=src python3 -m framedeck --demo -c exports/sports-demo.yaml --export exports/sports
 ```
 
 ### Live now
 
-The optional `live.games` slide follows the two scoreboards. It appears during normal rotation only when a fresh league response reports a favorite playing. The regular scoreboards keep their spots. A single game gets the whole slide. Simultaneous games share it. The navigation dot stays reserved between games.
+The optional `sports.live` slide follows the two scoreboards. It appears during normal rotation only when a fresh league response reports a favorite playing. The regular scoreboards keep their spots. A single game gets the whole slide. Simultaneous games share it. The navigation dot stays reserved between games.
 
 ![Simulated simultaneous games](tests/golden/live.png)
 
-For an existing setup, copy the `live` plugin block and `live.games` slide from the example. At least one league scoreboard must be enabled. Turn the slide off with `plugins.live.enabled: false` to keep only the normal scoreboards and polling intervals.
+Live Now requires at least one enabled scoreboard. Set `plugins.sports.live.enabled` to false to keep the regular scoreboards and their normal polling intervals. To update an older configuration, move `plugins.live` under `plugins.sports` and rename the slide from `live.games` to `sports.live`.
 
 The slide reuses each league's score request. With the example settings, polling accelerates from five minutes to one minute for that league during play and near a scheduled start (15 minutes before through one hour after). A scheduled time alone never activates the slide. The display uses provider updates and does not count down the game clock locally. A failed, overdue or unconfirmed cached feed cannot supply a live game. The slide disappears once no fresh games remain.
 
 ### Standings
 
-Standings work independently of the scoreboards. Enable `plugins.standings.enabled` and include one `standings.table` entry under `slides`, as in the [example](config/framedeck.example.yaml). Each enabled group occupies one slide by default, in list order. Divisions show every team. Larger groups show the top eight. Use `show_all: true` to add pages of eight teams per group. A group setting overrides the plugin default.
+Standings work independently of the scoreboards. Set `plugins.sports.standings.enabled` to true and include one `sports.standings` entry under `slides`, as in the [example](config/framedeck.example.yaml). Each enabled group occupies one slide by default, in list order. Divisions show every team. Larger groups show the top eight. Use `show_all: true` to add pages of eight teams per group. A group setting overrides the plugin default.
 
 ```yaml
 plugins:
-  standings:
-    enabled: true
-    show_all: false
-    groups:
-      - NFC North
-      - {group: NFC, show_all: true, duration_seconds: 20}
-      - NL Central
-      - {group: MLB, enabled: false}
+  sports:
+    standings:
+      enabled: true
+      show_all: false
+      groups:
+        - NFC North
+        - {group: NFC, show_all: true, duration_seconds: 20}
+        - NL Central
+        - {group: MLB, enabled: false}
 slides:
-  - {id: standings.table, duration_seconds: 15, refresh_seconds: 1800}
+  - {id: sports.standings, duration_seconds: 15, refresh_seconds: 1800}
 ```
 
-This example gives NFC North and NL Central one page each and the NFC two pages. Add these entries to your existing lists and restart FrameDeck. Each league refreshes once per interval regardless of its number of pages.
+This example gives NFC North and NL Central one page each and the NFC two pages. Merge the standings block into your existing `sports` section and restart FrameDeck. Older configurations with `plugins.standings` and `standings.table` still work. To migrate, move the block under `plugins.sports` and rename the slide to `sports.standings`. Each league refreshes once per interval regardless of its number of pages.
 
 | League | Conference or league within MLB | Division names |
 |---|---|---|
@@ -134,7 +165,7 @@ Use `NFL` or `MLB` for all teams in that sport. The unofficial [NFL](https://sit
 
 The example follows Milwaukee (158). Set `team_ids` to one through three distinct [MLB IDs](https://statsapi.mlb.com/api/v1/teams?sportId=1). The normal schedule spans yesterday through three days ahead. If empty, FrameDeck checks the next 120 days for upcoming games.
 
-![Synthetic Brewers schedule](tests/golden/sports.png)
+![Synthetic Brewers schedule](tests/golden/mlb.png)
 
 The replaceable adapter uses the [MLB schedule endpoint](https://github.com/toddrob99/MLB-StatsAPI/wiki/Endpoints#endpoint-schedule) without a key. The example polls every five minutes. This is a project default, not a guaranteed service quota. Keep use personal, noncommercial and non-bulk under [MLBAM's data terms](https://gdx.mlb.com/components/copyright.txt). The endpoint can change.
 
@@ -181,7 +212,7 @@ sed '/^  crypto:$/,+1s/enabled: false/enabled: true/' config/framedeck.example.y
 PYTHONPATH=src python3 -m framedeck --demo -c exports/crypto-demo.yaml --export exports/crypto
 ```
 
-Open **exports/crypto/index.html**. The [synthetic fixture](src/framedeck/crypto.json) includes USD and EUR prices for Bitcoin, Ethereum, Solana and Dogecoin, plus a USD example for Wrapped Bitcoin. Other pairs show Price unavailable in demo mode.
+Open **exports/crypto/index.html**. The [synthetic fixture](src/framedeck/fixtures/crypto.json) includes USD and EUR prices for Bitcoin, Ethereum, Solana and Dogecoin, plus a USD example for Wrapped Bitcoin. Other pairs show Price unavailable in demo mode.
 
 ![Synthetic cryptocurrency prices](tests/golden/crypto.png)
 
@@ -225,7 +256,7 @@ sed '/^  stocks:$/,+1s/enabled: false/enabled: true/' config/framedeck.example.y
 PYTHONPATH=src python3 -m framedeck --demo -c exports/stocks-demo.yaml --export exports/stocks
 ```
 
-Open **exports/stocks/index.html**. Demo mode uses [synthetic quotes](src/framedeck/stocks.json). Other symbols have no demo data.
+Open **exports/stocks/index.html**. Demo mode uses [synthetic quotes](src/framedeck/fixtures/stocks.json). Other symbols have no demo data.
 
 ![Stock watchlist with synthetic prices](tests/golden/stocks.png)
 

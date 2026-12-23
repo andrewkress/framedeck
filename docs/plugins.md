@@ -6,6 +6,16 @@ Plugin and slide settings accept boolean enabled flags, default true. Validate t
 
 Reserve pixels x=449–471, y=296–314 for the shared warning triangle. With weather.alerts enabled, the engine uses its existing snapshot for every slide, including PNG export. The optional boolean plugins.weather.alert_icon defaults to true. A temporarily hidden alert slide still monitors its feed. Disabling the slide stops monitoring. Icon changes invalidate prepared frames independently of slide timing and interruption priority.
 
+Group `mlb`, `nfl`, `live` and `standings` under `plugins.sports`. The master switch gates each feature alongside its own switch and slide switch. Each league supplies its provider and team_ids. Live Now shares enabled scoreboard feeds. Standings can run alone.
+
+Sports slides keep their YAML IDs through scheduling and PNG export. The loader accepts the previous IDs and normalizes them before checking duplicates. Each feature under `plugins.sports` becomes a separate runtime plugin keyed by its feature name. Declare sports features in `config.VIEWS["sports"]`. Register normal factories in `registry.FACTORIES`. Live Now is created after its scoreboards.
+
+## Naming and placement
+
+Use the same feature name for the YAML key, Python module, fixture and tests. For a single plugin, use `plugins/<name>.py` and slide IDs of the form `<name>.<view>`. For a family of independently selectable features, follow `plugins/sports/<feature>.py`. Keep shared code in a module named for its job, such as `scoreboard.py`. Name external adapters after their provider.
+
+Keep synthetic data under `src/framedeck/fixtures/`. Use `load_fixture("weather")` for JSON data and qualify alternate providers as in `nfl_espn.json`. A plugin that generates its own samples needs no fixture file. Add new settings to the [example](../config/framedeck.example.yaml) in deck order and include the slide in the table below. Runtime rotation follows the user's slides list.
+
 ## Interfaces
 
 See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framedeck/runtime/engine.py).
@@ -24,15 +34,15 @@ See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framede
 | weather.hourly | hourly | Keep 36 periods and show six columns with local times, icons and precipitation. |
 | weather.daily | daily | Keep ten periods and pair daytime with following night for up to four rows. |
 | weather.alerts | alerts | Show three severity-colored entries and overflow count or the confirmed clear panel. |
-| clock.local, clock.world | time | Use the configured local zone and ordered world_zones with zoneinfo. |
-| live.games | games and/or nfl_games | Share active scoreboard sources. Only show fresh in-progress favorites. |
-| nfl.scores | nfl_games | Use ESPN team schedules or batch BALLDONTLIE team IDs. Show local kickoff, live status, postponement or final result. |
-| stocks.watchlist | quotes | One to four stock prices or index levels and percentage changes from previous close. |
-| crypto.watchlist | crypto_prices | One to four assets in one currency with 24-hour change and local quote time. |
-| standings.table | standings_nfl, standings_mlb as selected | Generate ordered pages of up to eight teams. |
-| sports.scores | games | Check the MLB schedule for one to three favorites. An empty window triggers a longer lookup once per local day. Deduplicate by game ID and show local time, inning or result. |
-| news.headlines | One source per active feed | Show up to three headlines per feed or in a combined view. The example uses a 72-hour cutoff. |
 | astronomy.sky | planetary_kp (optional) | Compute daily solar events and current lunar phase locally. Report Kp freshness separately. |
+| news.headlines | One source per active feed | Show up to three headlines per feed or in a combined view. The example uses a 72-hour cutoff. |
+| sports.mlb | mlb_games | Check the MLB schedule for one to three favorites. An empty window triggers a longer lookup once per local day. Deduplicate by game ID and show local time, inning or result. |
+| sports.nfl | nfl_games | Use ESPN team schedules or batch BALLDONTLIE team IDs. Show local kickoff, live status, postponement or final result. |
+| sports.live | mlb_games and/or nfl_games | Share active scoreboard sources. Only show fresh in-progress favorites. |
+| sports.standings | standings_nfl, standings_mlb as selected | Generate ordered pages of up to eight teams. |
+| crypto.watchlist | crypto_prices | One to four assets in one currency with 24-hour change and local quote time. |
+| stocks.watchlist | quotes | One to four stock prices or index levels and percentage changes from previous close. |
+| clock.local, clock.world | time | Use the configured local zone and ordered world_zones with zoneinfo. |
 | system.summary | metrics | Sample CPU deltas, memory, temperature, disk_path usage and uptime. Show placeholders for unavailable sensors or first CPU sample. |
 
 The NWS adapter resolves forecast and station links from points, uses the point time zone for forecast labels and requests active alerts by coordinates. Weather header numbers count only the four weather views. Engine.render draws the bottom dots after plugin rendering and before encoding. Reserve rows 304–309 in the center of the image. Each registered slide retains its position in enabled YAML order even when temporarily hidden or interrupted. Extract the existing dark palette, rounded panels, condition icons, typography and NWS footer into shared helpers.
@@ -55,13 +65,13 @@ In `per_feed` mode, News.pages expands one configured slide into ordered (slide,
 
 ## Sports providers
 
-The sports plugin accepts league MLB, provider mlb_stats and team_ids. The independent nfl plugin accepts league NFL, provider espn or balldontlie and team_ids. Both default off in the example. Each has its own source, cache, worker and cadence. Only the BALLDONTLIE adapter reads BALLDONTLIE_API_KEY. The ESPN adapter uses public team schedules with different team IDs. Both adapters return games with an integer id, aware ISO start, phase (scheduled, live, final or inactive), display status and away/home objects with integer id, name and nullable score. The core records the fetch timestamp separately. The cache identity includes schema version, provider, league, ordered favorites and timezone. An empty games list is valid. Incomplete responses and invalid values retain the previous snapshot.
+[MLBStats](../src/framedeck/plugins/sports/mlb.py) handles `mlb_stats`. [ESPNNFL and BallDontLieNFL](../src/framedeck/plugins/sports/nfl.py) handle `espn` and `balldontlie`. Both leagues use the shared [Scoreboard](../src/framedeck/plugins/sports/scoreboard.py) for game selection, validation and display. Each league takes a provider and team_ids. Both default off in the example. Each has its own source, cache, worker and cadence. Only the BALLDONTLIE adapter reads BALLDONTLIE_API_KEY. The ESPN adapter uses public team schedules with different team IDs. All schedule adapters return games with an integer id, aware ISO start, phase (scheduled, live, final or inactive), display status and away/home objects with integer id, name and nullable score. The core records the fetch timestamp separately. The cache identity includes schema version, provider, league, ordered favorites and timezone. When the new `mlb_games` cache is absent, the loader can restore the previous `games` snapshot with its original timestamp. An empty games list is valid. Incomplete responses and invalid values retain the previous snapshot.
 
-The live view subscribes to enabled scoreboards without owning their requests, caches or workers. Its refresh interval caps the normal league interval near kickoff or first pitch and during play. Cached startup data requires a successful refresh before a game can be called live. The view filters stale sources independently. A hidden live view returns no image and is omitted from the export gallery.
+[LiveGames](../src/framedeck/plugins/sports/live.py) subscribes to enabled scoreboards without owning their requests, caches or workers. Its refresh interval caps the normal league interval near kickoff or first pitch and during play. Cached startup data requires a successful refresh before a game can be called live. The view filters stale sources independently. A hidden live view returns no image and is omitted from the export gallery.
 
 ## Standings
 
-The [standings plugin](../src/framedeck/plugins/standings.py) expands each group into a stable ID such as standings.nfc-north. When show_all is enabled, subsequent pages use suffixes -2 through -4. Every page for one league shares its provider, cache and polling interval. Duration can be set per group. The feed supplies conference membership and the plugin maps team codes to divisions. Reject incomplete rosters, mixed seasons and invalid records before replacing cached data. Review division membership if the league realigns. See [configuration](../README.md#standings).
+The [standings plugin](../src/framedeck/plugins/sports/standings.py) expands each group into a stable ID such as `sports.standings.nfc-north`. When show_all is enabled, subsequent pages use suffixes -2 through -4. Every page for one league shares its provider, cache and polling interval. Duration can be set per group. The feed supplies conference membership and the plugin maps team codes to divisions. Reject incomplete rosters, mixed seasons and invalid records before replacing cached data. Review division membership if the league realigns. See [configuration](../README.md#standings).
 
 ## Market cards
 

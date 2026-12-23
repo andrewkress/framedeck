@@ -53,6 +53,16 @@ plugins:
     latitude: 41.8781
     longitude: -87.6298
     user_agent: "FrameDeck/0.1 (replace-me@example.org)"
+  crypto:
+    enabled: false
+    provider: coingecko
+    currency: usd
+    # One to four cards in order (CoinGecko ID to ticker). With three, the first spans both columns.
+    assets:
+      bitcoin: BTC
+      ethereum: ETH
+      solana: SOL
+      dogecoin: DOGE
   clock:
     enabled: true
     world_zones: [Europe/London, Asia/Tokyo]
@@ -79,6 +89,7 @@ slides:
   # Poll more often near game time and while playing. Hidden between games.
   - {id: live.games, enabled: true, duration_seconds: 15, refresh_seconds: 60}
   - {id: standings.table, enabled: true, duration_seconds: 15, refresh_seconds: 1800}
+  - {id: crypto.watchlist, enabled: true, duration_seconds: 15, refresh_seconds: 300}
   - {id: clock.local, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: clock.world, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: system.summary, enabled: true, duration_seconds: 12, refresh_seconds: 5}

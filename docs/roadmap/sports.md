@@ -1,6 +1,6 @@
-# Favorite-team scores and schedules
+# Scores, schedules and standings
 
-[Roadmap](../../ROADMAP.md) · MLB and NFL implementation · Pi acceptance pending
+[Roadmap](../../ROADMAP.md) · MLB and NFL · live game verification pending
 
 Show up to three games for a single favorite or one per team for multiple favorites.
 
@@ -17,17 +17,19 @@ Follow the [plugin contract](../plugins.md). Add a synthetic fixture, a reviewed
 - [x] Replay a scheduled game, live score, extra innings, postponement and final. Distinguish zero scores from missing values.
 - [x] Verify local kickoff across midnight and retain announced results on timeout.
 - [x] Check that two favorites in one game trigger only one request and one card.
+- [x] Simulate simultaneous games, faster polling, stale data and final results on the [Live Now slide](../../README.md#live-now).
 
-The Linux development host passed 57 tests and a twelve-slide simulated rotation. The Pi retrieved and rendered three Brewers games and three Packers games off-screen. Hardware display and in-progress game verification remain pending. See the [testing guide](../testing.md).
+## Providers and configuration
 
-## Decision
+The [MLB adapter](../../README.md#mlb-scoreboard) polls every five minutes by default and honors Retry-After. The [NFL adapter](../../README.md#nfl-scoreboard) defaults to unofficial ESPN schedules without credentials. Authenticated testing of the optional BALLDONTLIE adapter remains open.
 
-MLB is first. The optional adapter uses a configurable five-minute default and honors Retry-After. See the [setup and data terms](../../README.md#mlb-scoreboard). No published quota is assumed.
+[Standings](../../README.md#standings) work independently of scoreboards. Configure multiple leagues, conferences, MLB subleagues or divisions in display order. Each group gets one slide by default, showing up to eight teams. Set `show_all: true` globally or per group to add pages of eight.
 
-## NFL follow-up
+## Pi 3 acceptance
 
-The default NFL adapter reads the unofficial ESPN team schedule without credentials. The BALLDONTLIE Games adapter remains available as a keyed alternative. The synthetic fixture includes an in-progress game, a kickoff crossing UTC midnight and an overtime final. Check the [setup instructions](../../README.md#nfl-scoreboard) before authenticated testing. Confirm the live status display, provider timing and offline fallback on the Pi.
-
-## Live games
-
-The [shared live slide](../../README.md#live-now) follows the scoreboards. Synthetic tests cover activation, simultaneous games, stale data, final results and the faster polling interval. An actual in-progress game still needs physical verification.
+- [x] At `e760041`, retrieve and render three matchups per league off-screen.
+- [x] At `36c5044`, verify off-screen that Live Now stayed hidden when neither feed reported a game in progress.
+- [x] At `c6955c3`, validate 32 NFL and 30 MLB rankings off-screen, including four pages for the full MLB table.
+- [x] At `c6955c3`, verify the physical display showed four NFC North teams followed 15 seconds later by the top eight NFC teams.
+- [ ] During a real game, check that Live Now appears, scores update and the slide disappears after the last game ends.
+- [ ] Verify offline fallback and recovery on the Pi using the [testing guide](../testing.md).

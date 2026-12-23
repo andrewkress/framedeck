@@ -11,7 +11,7 @@ Reserve pixels x=449–471, y=296–314 for the shared warning triangle. With we
 See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framedeck/runtime/engine.py).
 
 - Implement sources(view) with a tuple of unique source names. The core samples shared sources at the shortest requested refresh interval. An empty tuple indicates a wall-clock view.
-- Provider.fetch(source, now) returns a dictionary of JSON-compatible fields for the renderer. Raise Retry with an optional delay for transient failures. NWS, NOAA SWPC and news feeds share the bounded HTTP client and retry signal. NWS owns point metadata. Give new providers explicit source routing in Engine, validation and a cache namespace. Engine routes each globally unique source name to its declaring plugin and uses one serial fetch worker per provider.
+- Provider.fetch(source, now) returns a dictionary of JSON-compatible fields for the renderer. Raise Retry with an optional delay for transient failures. NWS, NOAA SWPC, CoinGecko and news feeds share the bounded HTTP client and retry signal. NWS owns point metadata. Give new providers explicit source routing in Engine, validation and a cache namespace. Engine routes each globally unique source name to its declaring plugin and uses one serial fetch worker per provider.
 - The core records successful Snapshot values with aware timestamps. Treat published payloads as immutable. State and render receive a fresh top-level dictionary of merged fields with stale and, when available, fetched_at. Missing sources omit their keys.
 - state(view, data, now, slide) returns State with visibility, event IDs and an optional Unix expiry timestamp. It can filter the view-local dictionary before drawing. Only weather.alerts accepts severity interrupts and active_alerts.
 - render(view, data, now) returns a new 480×320 Pillow RGB image. Use the shared ui helpers. Keep both rendering and state evaluation free of blocking I/O and device access. Render errors are isolated by slide. The scheduler owns priority, timing and event deduplication.
@@ -27,6 +27,7 @@ See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framede
 | clock.local, clock.world | time | Use the configured local zone and ordered world_zones with zoneinfo. |
 | live.games | games and/or nfl_games | Share active scoreboard sources. Only show fresh in-progress favorites. |
 | nfl.scores | nfl_games | Use ESPN team schedules or batch BALLDONTLIE team IDs. Show local kickoff, live status, postponement or final result. |
+| crypto.watchlist | crypto_prices | One to four assets in one currency with 24-hour change and local quote time. |
 | standings.table | standings_nfl, standings_mlb as selected | Generate ordered pages of up to eight teams. |
 | sports.scores | games | Check the MLB schedule for one to three favorites. An empty window triggers a longer lookup once per local day. Deduplicate by game ID and show local time, inning or result. |
 | news.headlines | One source per active feed | Show up to three headlines per feed or in a combined view. The example uses a 72-hour cutoff. |
@@ -60,3 +61,13 @@ The live view subscribes to enabled scoreboards without owning their requests, c
 ## Standings
 
 The [standings plugin](../src/framedeck/plugins/standings.py) expands each group into a stable ID such as standings.nfc-north. When show_all is enabled, subsequent pages use suffixes -2 through -4. Every page for one league shares its provider, cache and polling interval. Duration can be set per group. The feed supplies conference membership and the plugin maps team codes to divisions. Reject incomplete rosters, mixed seasons and invalid records before replacing cached data. Review division membership if the league realigns. See [configuration](../README.md#standings).
+
+## Market cards
+
+Use [QuoteCard and draw_quotes](../src/framedeck/ui/quotes.py) for one to four ordered instruments. The renderer sizes cards by configured count and reserves the shared header and footer. Supply a formatted price, individual currency, localized timestamp, percentage change, period label and optional status. Pass a missing price to preserve a slot. Each plugin defines its own comparison period and freshness rules.
+
+## Crypto provider
+
+The [CoinGecko adapter](../src/framedeck/plugins/crypto.py) accepts a mapping of asset IDs to ticker labels and one quote currency. The provider returns currency and a crypto_prices dictionary keyed by ID. Each row includes a nonnegative price, nullable change in percentage points, provider timestamp in Unix seconds and boolean stale flag.
+
+The fetch worker merges a partial response with the previous snapshot. Live quotes more than one minute ahead of the request time are ignored. Missing, invalid or regressed rows retain their timestamps and are marked stale. An unusable batch leaves the cache untouched. Cache identity includes provider, schema, currency, sorted asset IDs and timezone. Transient failures wait at least 60 seconds before retrying and honor longer Retry-After values. See [watchlist setup](../README.md#configure-prices).

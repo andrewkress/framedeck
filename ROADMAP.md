@@ -1,30 +1,35 @@
-# Roadmap
+# FrameDeck roadmap
 
-## 0 — Design review (approved)
+## v0.1 — Deployed on Pi, acceptance in progress
 
-Review [architecture decisions](ARCHITECTURE.md#review-before-distribution), [plugin boundaries](docs/plugins.md), [example settings](config/framedeck.example.yaml) and [acceptance checks](docs/testing.md). Keep the legacy installation available throughout migration.
+The [architecture review](ARCHITECTURE.md#review-before-distribution) is approved. The Pi 3 runs FrameDeck under systemd on a 480×320 RGB565 display. A tagged release and license selection are still pending.
 
-## 1 — First functional release (deployed on Pi, acceptance in progress)
+### Available on main
 
-1. [Acceptance checklist](docs/roadmap/01-baseline.md) — Capture weather reference images and Pi timing baselines. Build package, configuration validation, injected clocks, fixture mode, shared UI, PNG export and optional desktop preview.
-2. [Acceptance checklist](docs/roadmap/02-runtime.md) — Exercise rotation, background refresh, persistent cache, failure isolation, conditional visibility and interruptions with fake providers. Validate the packed-frame writer in memory and on the Pi.
-3. [Acceptance checklist](docs/roadmap/03-plugins.md) — Migrate all four NWS views and verify parity. Add local and world clocks, then Linux system monitoring. Verify offline recovery and resource usage.
-4. [Acceptance checklist](docs/roadmap/04-release.md) — Ship the systemd unit, installation and rollback instructions, license and tested sample configuration after the Pi acceptance run.
+| Feature | Current behavior |
+| --- | --- |
+| [Core](docs/roadmap/02-runtime.md) | Background refresh, persistent cache, pre-rendered slides, conditional rotation, priority interruptions and a single framebuffer writer. Position dots and the weather alert indicator work across the deck. |
+| [Weather, clock and system](docs/roadmap/03-plugins.md) | Four NWS views, local and world clocks, and Linux system metrics. |
+| [Astronomy](docs/roadmap/astronomy.md) | Moon phase, daylight and NOAA Kp follow weather in the [example configuration](config/framedeck.example.yaml). See [upgrade instructions](README.md#astronomy-slide). |
+| [News](docs/roadmap/news.md) | [Optional RSS and Atom feeds](README.md#optional-news-headlines) share one slide or get one slide per feed. Visual refinements are deferred. |
+| [Sports](docs/roadmap/sports.md) | Independent [MLB and NFL scoreboards](README.md#optional-sports-scoreboards), a conditional [Live Now slide](README.md#live-now) and [standings](README.md#standings) with optional pagination. |
+| [Cryptocurrency](docs/roadmap/crypto.md) | The optional [CoinGecko watchlist](README.md#optional-cryptocurrency-watchlist) shows one to four adaptive cards. The four-card layout was verified on the Pi. |
 
-## Astronomy
+### Remaining acceptance work
 
-The [astronomy slide](docs/roadmap/astronomy.md) follows weather alerts in the example configuration. Existing installations need the [configuration update](README.md#astronomy-slide).
+1. [Display baseline](docs/roadmap/01-baseline.md) — Exercise desktop preview and compare 30 transitions per implementation, including visible sweep timing.
+2. [Runtime](docs/roadmap/02-runtime.md) — Verify primary colors and orientation. Check the shared indicator during a real weather alert.
+3. [Plugins](docs/roadmap/03-plugins.md) — Check clock and system edge cases and measure overnight resource use and rotation reliability. Track [live game checks](docs/roadmap/sports.md) separately as games occur.
+4. [Release](docs/roadmap/04-release.md) — Test disconnected boots, recovery and rollback. Keep the legacy installation available. Document limitations, choose a license and inspect the release archive.
 
-## News
+## Unmerged work
 
-[RSS and Atom headlines](docs/roadmap/news.md) are available after astronomy. [Enable news](README.md#optional-news-headlines) to include the slide.
+These local branches contain implementations and tests. Integrate one at a time against current main. Keep each plugin independently switchable, review provider terms and credentials, and verify caching, shared indicators and Pi resource use against the [plugin contract](docs/plugins.md) and [test plan](docs/testing.md).
 
-## Sports
+| Branch | Draft scope | Integration focus |
+| --- | --- | --- |
+| `draft/stocks` | Local JSON or Twelve Data quotes | Display rights, key handling and fallback per symbol |
+| `draft/calendar` | Merged, paginated agenda from up to eight read-only ICS feeds | Private feed URLs, Busy labels and deduplication across original calendar sources |
+| `draft/mqtt` | Read-only sensors and messages using optional Paho | TLS, stale readings and memory use under sustained broker traffic |
 
-Independent [MLB and NFL slides](docs/roadmap/sports.md) follow news. See [scoreboard configuration](README.md#optional-sports-scoreboards).
-
-[Standings](README.md#standings) support NFL and MLB groups, with optional additional pages.
-
-## Later releases
-
-Add plugins individually with fixtures and provider reviews. Candidates include stock watchlists, CoinGecko cryptocurrency prices, ICS calendars and MQTT sensors or custom messages. Evaluate provider terms, credentials and rate limits before each integration. Expand framebuffer formats as additional devices become available.
+`draft/framebuffer-formats` is a design proposal. Select a second device and verify its pixel layout and stride before extending the writer.

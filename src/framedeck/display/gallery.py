@@ -10,6 +10,9 @@ def gallery(path, slides):
         key = slide["id"]
         raw = (path / (key + ".png")).read_bytes()
         pages.append([key, slide["duration_seconds"], base64.b64encode(raw).decode()])
+    attribution = ""
+    if any(slide["id"] == "crypto.watchlist" for slide in slides):
+        attribution = '<a style="color:#97a9be" href="https://www.coingecko.com/en/api">Data provided by CoinGecko</a>'
     (path / "index.html").write_text(
         """<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -22,7 +25,9 @@ b{color:#4fcdeb;font-size:19px}span{color:#97a9be}button{cursor:pointer;color:in
 </style>
 <main><header><b>FrameDeck</b><span id="title"></span></header>
 <img width="480" height="320" alt="Dashboard slide" id="page">
-<nav><button onclick="go(-1)">← Back</button><button id="play" onclick="toggle()">Pause</button><button onclick="go(1)">Next →</button></nav></main>
+<nav><button onclick="go(-1)">← Back</button><button id="play" onclick="toggle()">Pause</button><button onclick="go(1)">Next →</button></nav>"""
+        + attribution
+        + """</main>
 <script>
 const pages="""
         + json.dumps(pages)

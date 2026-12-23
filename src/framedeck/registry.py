@@ -1,6 +1,7 @@
 import json, logging
 from pathlib import Path
 from .plugins.local import Linux, Local
+from .plugins.crypto import Crypto, CoinGecko
 from .plugins.weather import Weather
 from .plugins.sports import MLB, Sports
 from .plugins.standings import Standings, StandingsProvider
@@ -29,6 +30,7 @@ def discover(cfg, demo):
         try:
             options = {**cfg["plugins"][name], "timezone": cfg["timezone"]}
             factory = {
+                "crypto": Crypto,
                 "weather": Weather,
                 "clock": Local,
                 "system": Local,
@@ -41,6 +43,8 @@ def discover(cfg, demo):
             plugins[name] = factory(options)
             if name == "astronomy" and plugins[name].space_weather:
                 providers[name] = SpaceWeather(demo)
+            if name == "crypto":
+                providers[name] = CoinGecko(options, demo)
             if name == "standings":
                 providers[name] = StandingsProvider(demo)
             if name == "sports":

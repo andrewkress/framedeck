@@ -2,6 +2,8 @@
 
 FrameDeck defaults to eight 480×320 slides on a Linux RGB565 framebuffer. The weather plugin uses the National Weather Service for current conditions, six hourly periods, daily highs and lows, and local alerts. The clock shows local time and up to four world cities. The system monitor samples CPU, memory, disk, temperature and uptime. After weather alerts, a 15-second astronomy slide shows local daylight, the lunar phase and space weather.
 
+Optional slides include [RSS and Atom headlines](#optional-news-headlines), [MLB and NFL scoreboards](#optional-sports-scoreboards), [live games](#live-now), [standings](#standings) and a [CoinGecko watchlist](#optional-cryptocurrency-watchlist). Start with the [offline demo](#try-the-demo) or [install the systemd service](#install-the-systemd-service).
+
 The bottom dots show your position across the whole deck. The cyan dot follows the current slide. Disabled slides drop out, while temporarily hidden slides keep their place. Weather header numbers count the four weather pages separately.
 
 When an NWS alert is active, a small triangle appears at the bottom right of every slide. Red means Severe or Extreme, amber covers other severities, and gray marks an unexpired cached alert when the feed is stale. Check the alerts slide for details. A missing icon can also mean alert data is unavailable. Set `plugins.weather.alert_icon: false` to hide the triangle without changing interruptions.
@@ -80,7 +82,7 @@ The example checks each feed every 900 seconds. The three newest distinct headli
 
 Enable `plugins.sports.enabled` for MLB and `plugins.nfl.enabled` for NFL independently. On an existing installation add the corresponding plugin settings and slides from the [example](config/framedeck.example.yaml). Both are off by default. Each scoreboard displays for 15 seconds after news and refreshes every five minutes. Times use the configured local zone. Scores may be delayed. The footer shows the last successful fetch.
 
-With one favorite, each slide shows up to three games, prioritizing live play and including a recent result when available. With two or three favorites, the slide chooses one game per team and combines shared matchups. Visitors appear above the home team. Preview the full rotation with fictional results.
+With one favorite, each slide shows up to three games, prioritizing live play and including a recent result when available. With two or three favorites, the slide chooses one game per team and combines shared matchups. Visitors appear above the home team. Preview the scoreboards and Live Now with fictional results.
 
 ```sh
 mkdir -p exports
@@ -100,7 +102,7 @@ The slide reuses each league's score request. With the example settings, polling
 
 ### Standings
 
-Standings work independently of the scoreboards. Enable `plugins.standings` and include one `standings.table` entry under `slides`, as in the [example](config/framedeck.example.yaml). Each enabled group occupies one slide by default, in list order. Divisions show every team. Larger groups show the top eight. Use `show_all: true` to add pages of eight teams per group. A group setting overrides the plugin default.
+Standings work independently of the scoreboards. Enable `plugins.standings.enabled` and include one `standings.table` entry under `slides`, as in the [example](config/framedeck.example.yaml). Each enabled group occupies one slide by default, in list order. Divisions show every team. Larger groups show the top eight. Use `show_all: true` to add pages of eight teams per group. A group setting overrides the plugin default.
 
 ```yaml
 plugins:
@@ -148,15 +150,62 @@ For the installed service, use `sudoedit /etc/framedeck/framedeck.env` to add a 
 
 The adapter batches favorites from eight days ago through sixteen days ahead, including preseason and playoffs. It displays the provider's game status, local kickoff or final result. Scores are periodic snapshots and may be delayed. See [provider terms](https://www.balldontlie.io/terms).
 
+## Optional cryptocurrency watchlist
+
+The watchlist is off by default. Set `plugins.crypto.enabled` to `true` in your copy of the [example YAML](config/framedeck.example.yaml). The example puts the watchlist after standings and before the clocks for 15 seconds. No additional packages are needed.
+
+For an older configuration, merge these entries into the existing `plugins` and `slides` sections. Keep the other entries in place.
+
+```yaml
+plugins:
+  crypto:
+    enabled: true
+    provider: coingecko
+    currency: usd
+    assets:
+      bitcoin: BTC
+      ethereum: ETH
+      solana: SOL
+      dogecoin: DOGE
+slides:
+  - {id: crypto.watchlist, enabled: true, duration_seconds: 15, refresh_seconds: 300}
+```
+
+For the installed service, edit `/etc/framedeck/config.yaml` and run `sudo systemctl restart framedeck` after saving. Setting either the plugin or the slide to `enabled: false` stops requests and removes the watchlist from rotation.
+
+### Try the offline demo
+
+```sh
+mkdir -p exports
+sed '/^  crypto:$/,+1s/enabled: false/enabled: true/' config/framedeck.example.yaml > exports/crypto-demo.yaml
+PYTHONPATH=src python3 -m framedeck --demo -c exports/crypto-demo.yaml --export exports/crypto
+```
+
+Open **exports/crypto/index.html**. The [synthetic fixture](src/framedeck/crypto.json) includes USD and EUR prices for Bitcoin, Ethereum, Solana and Dogecoin, plus a USD example for Wrapped Bitcoin. Other pairs show Price unavailable in demo mode.
+
+![Synthetic cryptocurrency prices](tests/golden/crypto.png)
+
+### Card layout
+
+Cards resize automatically in YAML order. One asset fills the slide, two sit side by side, three put the first asset above a pair, and four form a 2×2 grid. Remove an entry under `plugins.crypto.assets` to enlarge the remaining cards. A missing quote keeps its place. Each card shows the local update time for today or the date for older quotes.
+
+### Configure prices
+
+Choose one to four [CoinGecko IDs](https://docs.coingecko.com/reference/coins-list) in display order under assets. The value beside each ID is its display ticker. Use a single [supported currency](https://docs.coingecko.com/reference/simple-supported-currencies) such as usd or eur. Changing currency selects a separate cache. A dash means the provider supplied no 24-hour change. Zero is shown explicitly. Times are local to the dashboard. Missing, older or failed updates keep the last good quote marked Stale. Quotes more than 15 minutes old also show Stale.
+
+Run without `--demo` for network data. FrameDeck batches the watchlist into one [Simple Price](https://docs.coingecko.com/reference/simple-price) request every 300 seconds by default. That is up to 8,928 scheduled calls in 31 days before retries and restarts. Check [CoinGecko limits and attribution](https://www.coingecko.com/en/api/pricing) before shortening the interval. FrameDeck credits CoinGecko on the slide and links to it in the gallery.
+
+The adapter uses public access by default. To use a [CoinGecko Demo API key](https://docs.coingecko.com/demo/reference/authentication), set `COINGECKO_DEMO_API_KEY` in your environment or in `/etc/framedeck/framedeck.env` for the installed service. Keep this file root-owned with mode 0600 and restart the service. Keep keys out of YAML and version control. FrameDeck's offline `--demo` flag never contacts CoinGecko, even when a key is set.
+
 ## Configure live data
 
 Copy [the example](config/framedeck.example.yaml) to config/framedeck.yaml. Replace the coordinates, location, timezone and placeholder contact in user_agent. Use a writable cache_dir such as ~/.cache/framedeck for a desktop user. Remove --demo and specify the private file for live data. Live PNG export waits for one fetch per source. The rotating dashboard refreshes in the background.
 
 - Version 1 supports the legacy theme and a fixed 480×320 canvas. Use display.backend **framebuffer** or **preview**. CLI preview and export override the device setting.
-- The ordered slides list enables views. Disable astronomy, news, sports, nfl, clock and system for the original four pages. Copy legacy slide_seconds to each duration_seconds. Move framebuffer to display.device. Keep the original legacy/config.json private and unmodified.
+- The ordered slides list enables views. For the original four weather pages, keep only the four `weather.*` entries in `slides`. Copy legacy slide_seconds to each duration_seconds. Move framebuffer to display.device. Keep the original legacy/config.json private and unmodified.
 - Positive integer duration_seconds sets time on screen. refresh_seconds controls data sampling even while hidden. Shared weather sources use the shortest requested interval. Clock refreshes align to wall time, so use 60 for minute precision. Set world_zones to one through four IANA zone names.
 - Weather alerts default to always visible. Use visible_when: active_alerts to show only unexpired alerts. Remove interrupt for strict rotation. Fresh matching events can interrupt once per revision per session. Stale reports never interrupt. This is a periodic information display and should not be relied on for emergency warnings.
-- NWS needs a contact user agent and a supported US location. No key is needed for these plugins. Keep future credentials in a restricted environment file outside the repository. Exported images and HTML can contain personal information.
+- NWS needs a contact user agent and a supported US location. The default providers require no API keys. Keep optional credentials in a restricted environment file outside the repository. Exported images and HTML can contain personal information.
 - CPU usage needs two samples. The first sample and missing temperature sensors show dashes. A live single-pass export has only one CPU sample.
 
 ## Run on the Pi
@@ -171,7 +220,7 @@ Press Ctrl+C to stop. Test again with your private configuration and without --d
 
 ### Install the systemd service
 
-After installing the Debian dependencies above, run from the project root. These commands install only the new package and service. The config copy is for first installation.
+Install the [Debian dependencies](#try-the-demo), [prepare your private configuration](#configure-live-data) and set `cache_dir: /var/cache/framedeck` before running these commands from the project root. These commands install only the new package and service. The config copy is for first installation.
 
 ```sh
 id framedeck || sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin framedeck
@@ -184,8 +233,8 @@ sudo systemctl enable --now framedeck
 journalctl -u framedeck -n 50
 ```
 
-Use /var/cache/framedeck for the service cache. The service supplies video group access, retries startup until /dev/fb1 exists and starts without waiting for networking. For a different device, change both display.device and ExecStartPre. Restart after configuration changes with `sudo systemctl restart framedeck`. To roll back, run `sudo systemctl disable --now framedeck` before restarting the previous dashboard.
+The service supplies video group access, retries startup until /dev/fb1 exists and starts without waiting for networking. For a different device, change both display.device and ExecStartPre. Restart after configuration changes with `sudo systemctl restart framedeck`. To roll back, run `sudo systemctl disable --now framedeck` before restarting the previous dashboard.
 
 ## Development
 
-Run `PYTHONPATH=src python3 -m unittest discover -s tests` from the root. See the [test plan](docs/testing.md), [architecture](ARCHITECTURE.md), [plugin guide](docs/plugins.md), [roadmap](ROADMAP.md) and [contributor notes](AGENTS.md). The physical Pi acceptance checks and license selection are pending.
+Run `PYTHONPATH=src python3 -m unittest discover -s tests` from the root. See the [test plan](docs/testing.md), [architecture](ARCHITECTURE.md), [plugin guide](docs/plugins.md), [roadmap](ROADMAP.md) and [contributor notes](AGENTS.md). Pi acceptance is in progress. License selection remains open.

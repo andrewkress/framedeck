@@ -1,9 +1,11 @@
+import re
 from urllib.parse import urlsplit
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import yaml
 
 VIEWS = {
+    "crypto": ["watchlist"],
     "standings": ["table"],
     "live": ["games"],
     "sports": ["scores"],
@@ -176,6 +178,31 @@ def load(path):
             and len(set(ids)) == len(ids),
             f"{name}.team_ids (one to three distinct positive integers)",
         )
+    if "crypto" in p:
+        crypto = p["crypto"]
+        fields(crypto, "provider assets currency", "enabled")
+        check(crypto["provider"] == "coingecko", "crypto.provider")
+        currency = crypto["currency"]
+        check(
+            isinstance(currency, str) and re.fullmatch("[a-zA-Z]{2,6}", currency),
+            "crypto.currency",
+        )
+        crypto["currency"] = currency.lower()
+        assets = crypto["assets"]
+        check(
+            isinstance(assets, dict) and 1 <= len(assets) <= 4,
+            "crypto.assets (one to four CoinGecko IDs)",
+        )
+        for asset, ticker in assets.items():
+            check(
+                isinstance(asset, str)
+                and re.fullmatch("[a-z0-9][a-z0-9._-]{0,79}", asset),
+                "crypto asset ID",
+            )
+            check(
+                isinstance(ticker, str) and re.fullmatch("[A-Z0-9.-]{1,10}", ticker),
+                "crypto ticker",
+            )
     if "weather" in p:
         w = p["weather"]
         fields(

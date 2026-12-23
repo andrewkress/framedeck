@@ -1,6 +1,6 @@
 # RSS headlines
 
-[Roadmap](../../ROADMAP.md) · RSS and Atom implemented · physical display check pending
+[Roadmap](../../ROADMAP.md) · RSS and Atom implemented · Pi display verified
 
 Render three readable headlines with source and age. Keep the device free of article downloads.
 
@@ -24,4 +24,7 @@ Use the [testing guide](../testing.md). Record the revision, environment and obs
 
 Use a configurable 72-hour cutoff from publication or first observation for undated stories. The example polls NASA and BBC World every 15 minutes. See the [setup guide](../../README.md#optional-news-headlines).
 
-The Pi parsed ten live NASA items and 27 BBC World items. Each feed supplied three recent headlines. Physical display verification remains pending.
+## Pi 3 verification · af25596
+
+- [x] Parse ten live NASA items and 27 BBC World items. Each feed supplied three recent headlines.
+- [x] Verify three cards per feed on the physical display. Slides six and seven appeared 15 seconds apart in configuration order.

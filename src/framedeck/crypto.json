@@ -1,0 +1,7 @@
+{
+  "bitcoin": {"usd": 68452.71, "usd_24h_change": 2.418, "eur": 63051.82, "eur_24h_change": 2.3, "last_updated_at": 1797623970},
+  "ethereum": {"usd": 3570.29, "usd_24h_change": -1.32, "eur": 3287.74, "eur_24h_change": -1.25, "last_updated_at": 1797623910},
+  "solana": {"usd": 142.36, "usd_24h_change": 0, "eur": 131.04, "eur_24h_change": 0, "last_updated_at": 1797623950},
+  "dogecoin": {"usd": 0.14638, "usd_24h_change": null, "eur": 0.13474, "eur_24h_change": null, "last_updated_at": 1797623890},
+  "wrapped-bitcoin": {"usd": 68319.10, "usd_24h_change": 2.19, "last_updated_at": 1797623940}
+}

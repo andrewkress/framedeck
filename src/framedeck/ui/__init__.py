@@ -146,7 +146,7 @@ def deck_dots(draw, index, count):
     """Keep the original four-dot row centered at the same position."""
     # Leave room for the weather source and stale label on larger decks.
     if count > 16:
-        # Up to 49 positions with all standings and all eight news feeds.
+        # Up to 50 positions with all standings and all eight news feeds.
         columns = (count + 1) // 2
         spacing = min(9, 115 // (columns - 1))
         size = min(5, spacing - 1)

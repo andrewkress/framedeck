@@ -8,7 +8,7 @@ PYTHONPATH=src python3 tests/smoke.py
 systemd-analyze verify deploy/framedeck.service
 ```
 
-The smoke test runs one accelerated fifteen-slide demo rotation with news, sports and standings enabled and an in-memory writer, checks both scoreboards follow news, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and demo.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
+The smoke test runs one accelerated sixteen-slide demo rotation with news, sports, standings and crypto enabled and an in-memory writer, checks both scoreboards follow news, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and demo.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
 
 ## Automated checks
 
@@ -41,10 +41,14 @@ Test per-feed recovery, deduplication, malformed XML and headline expiry using s
 
 ## Sports
 
-Use synthetic schedules for MLB and both NFL adapters. Verify local times, unannounced kickoffs, live and final scores, duplicated matchups, offline recovery and offseason lookups. Check both league switches and compare the scoreboards in the full thirteen-slide demo.
+Use synthetic schedules for MLB and both NFL adapters. Verify local times, unannounced kickoffs, live and final scores, duplicated matchups, offline recovery and offseason lookups. Check both league switches and compare the scoreboards in the full sixteen-slide demo.
 
 Verify [Live now](../tests/golden/live.png) with one and both league fixtures, a failed feed, restored cache, warmup, final scores and score updates while on screen. Check the regular rotation and exported gallery skip inactive games.
 
 ## Standings
 
 Compare the synthetic division and top-eight previews at 480×320. Verify rank continuity on extra pages, eight-team limits, shared requests, duplicate rejection and fallback to the last complete season snapshot. Verify related selections still work with the scoreboard switches off.
+
+## Cryptocurrency
+
+Compare the [single-slide fixture](../tests/golden/crypto.png) and the full deck. Render one through four cards and verify missing quotes keep their slots. Confirm that dots and alert indicators leave attribution visible. Test disabled discovery, currency isolation, partial batches, future and regressed timestamps, stale rows, throttling and offline restarts. Use mocked credentials only.

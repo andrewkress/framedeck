@@ -1,0 +1,17 @@
+[
+  {
+    "id": 201, "start": "2026-12-18T18:00:00Z", "phase": "live", "status": "Q3 · 08:42",
+    "away": {"id": 9, "name": "Green Bay Packers", "score": 21},
+    "home": {"id": 3, "name": "Chicago Bears", "score": 14}
+  },
+  {
+    "id": 202, "start": "2026-12-25T18:00:00Z", "phase": "scheduled", "status": "Scheduled",
+    "away": {"id": 8, "name": "Detroit Lions", "score": null},
+    "home": {"id": 9, "name": "Green Bay Packers", "score": null}
+  },
+  {
+    "id": 203, "start": "2026-12-11T18:00:00Z", "phase": "final", "status": "Final/OT",
+    "away": {"id": 16, "name": "Minnesota Vikings", "score": 24},
+    "home": {"id": 9, "name": "Green Bay Packers", "score": 27}
+  }
+]

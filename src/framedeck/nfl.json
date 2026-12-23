@@ -1,0 +1,26 @@
+{
+  "data": [
+    {
+      "id": 1001, "date": "2026-12-18T18:00:00Z",
+      "status_state": "in_progress", "status": "Q3 · 08:42",
+      "visitor_team": {"id": 6, "full_name": "Baltimore Ravens"},
+      "home_team": {"id": 901, "full_name": "Cincinnati Bengals"},
+      "visitor_team_score": 17, "home_team_score": 14
+    },
+    {
+      "id": 1002, "date": "2026-12-19T01:15:00Z",
+      "status_state": "scheduled", "status": "Scheduled",
+      "visitor_team": {"id": 902, "full_name": "Denver Broncos"},
+      "home_team": {"id": 14, "full_name": "Kansas City Chiefs"},
+      "visitor_team_score": null, "home_team_score": null
+    },
+    {
+      "id": 1003, "date": "2026-12-18T15:00:00Z",
+      "status_state": "final", "status": "Final/OT",
+      "visitor_team": {"id": 903, "full_name": "Dallas Cowboys"},
+      "home_team": {"id": 18, "full_name": "Philadelphia Eagles"},
+      "visitor_team_score": 24, "home_team_score": 27
+    }
+  ],
+  "meta": {"per_page": 100, "next_cursor": null}
+}

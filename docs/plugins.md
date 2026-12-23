@@ -25,6 +25,8 @@ See [contracts.py](../src/framedeck/contracts.py) and [engine.py](../src/framede
 | weather.daily | daily | Keep ten periods and pair daytime with following night for up to four rows. |
 | weather.alerts | alerts | Show three severity-colored entries and overflow count or the confirmed clear panel. |
 | clock.local, clock.world | time | Use the configured local zone and ordered world_zones with zoneinfo. |
+| nfl.scores | nfl_games | Use ESPN team schedules or batch BALLDONTLIE team IDs. Show local kickoff, live status, postponement or final result. |
+| sports.scores | games | Check the MLB schedule for one to three favorites. An empty window triggers a longer lookup once per local day. Deduplicate by game ID and show local time, inning or result. |
 | news.headlines | One source per active feed | Show up to three headlines per feed or in a combined view. The example uses a 72-hour cutoff. |
 | astronomy.sky | planetary_kp (optional) | Compute daily solar events and current lunar phase locally. Report Kp freshness separately. |
 | system.summary | metrics | Sample CPU deltas, memory, temperature, disk_path usage and uptime. Show placeholders for unavailable sensors or first CPU sample. |
@@ -46,3 +48,7 @@ The [news plugin](../src/framedeck/plugins/news.py) hashes the configured URL to
 The parser accepts up to 1 MiB per feed and rejects document type declarations, excessive nesting and oversized trees. It considers the first 200 entries, strips headline markup and ignores descriptions and media. IDs and normalized article links identify duplicate stories. If both are absent the title is the fallback key. A failed refresh leaves the prior snapshot intact. Empty valid feeds clear their own results. Retry delays respect Retry-After with a minimum of 60 seconds for transient HTTP errors.
 
 In `per_feed` mode, News.pages expands one configured slide into ordered (slide, sources) pairs before scheduling. Each page uses its own feed and inherits the configured timing. IDs start at news.headlines and continue with news.headlines-2 through news.headlines-8. Disabled feeds consume no positions. The default for an omitted layout is `combined`. Cache identity is independent of page numbering and layout.
+
+## Sports providers
+
+The sports plugin accepts league MLB, provider mlb_stats and team_ids. The independent nfl plugin accepts league NFL, provider espn or balldontlie and team_ids. Both default off in the example. Each has its own source, cache, worker and cadence. Only the BALLDONTLIE adapter reads BALLDONTLIE_API_KEY. The ESPN adapter uses public team schedules with different team IDs. Both adapters return games with an integer id, aware ISO start, phase (scheduled, live, final or inactive), display status and away/home objects with integer id, name and nullable score. The core records the fetch timestamp separately. The cache identity includes schema version, provider, league, ordered favorites and timezone. An empty games list is valid. Incomplete responses and invalid values retain the previous snapshot.

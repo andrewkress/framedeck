@@ -27,6 +27,16 @@ plugins:
       - label: BBC World
         url: https://feeds.bbci.co.uk/news/world/rss.xml
         enabled: true
+  nfl:
+    enabled: false
+    league: NFL
+    provider: espn
+    team_ids: [9]  # Green Bay Packers (ESPN)
+  sports:
+    enabled: false
+    league: MLB
+    provider: mlb_stats
+    team_ids: [158]  # Milwaukee Brewers
   weather:
     enabled: true
     alert_icon: true  # Show active NWS alerts on every slide
@@ -56,6 +66,8 @@ slides:
       priority: 100
   - {id: astronomy.sky, enabled: true, duration_seconds: 15, refresh_seconds: 300}
   - {id: news.headlines, enabled: true, duration_seconds: 15, refresh_seconds: 900}
+  - {id: sports.scores, enabled: true, duration_seconds: 15, refresh_seconds: 300}
+  - {id: nfl.scores, enabled: true, duration_seconds: 15, refresh_seconds: 300}
   - {id: clock.local, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: clock.world, enabled: true, duration_seconds: 10, refresh_seconds: 60}
   - {id: system.summary, enabled: true, duration_seconds: 12, refresh_seconds: 5}

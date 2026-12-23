@@ -4,6 +4,8 @@ from zoneinfo import ZoneInfo
 import yaml
 
 VIEWS = {
+    "sports": ["scores"],
+    "nfl": ["scores"],
     "news": ["headlines"],
     "weather": ["current", "hourly", "daily", "alerts"],
     "clock": ["local", "world"],
@@ -117,6 +119,26 @@ def load(path):
                 "unique HTTPS news feed URL",
             )
             seen_urls.add(url)
+    for name, league, providers in [
+        ("sports", "MLB", ("mlb_stats",)),
+        ("nfl", "NFL", ("espn", "balldontlie")),
+    ]:
+        if name not in p:
+            continue
+        sport = p[name]
+        fields(sport, "league provider team_ids", "enabled")
+        check(
+            sport["league"] == league and sport["provider"] in providers,
+            f"{name} provider or league",
+        )
+        ids = sport["team_ids"]
+        check(
+            isinstance(ids, list)
+            and 1 <= len(ids) <= 3
+            and all(positive(i) for i in ids)
+            and len(set(ids)) == len(ids),
+            f"{name}.team_ids (one to three distinct positive integers)",
+        )
     if "weather" in p:
         w = p["weather"]
         fields(w, "provider location_name latitude longitude user_agent", "enabled alert_icon")

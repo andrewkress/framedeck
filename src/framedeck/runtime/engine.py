@@ -4,6 +4,7 @@ from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from ..contracts import Snapshot
 from ..http import Retry
+from ..plugins.sports import validate_scores
 from ..registry import discover
 from ..ui import ImageDraw, alert_icon, deck_dots, font, YELLOW
 from .cache import Cache
@@ -27,6 +28,18 @@ class Engine:
             )
         if "news" in self.plugins:
             self.caches["news"] = Cache(cfg, [1, "news"], self.plugins["news"].validate)
+        for name in ("sports", "nfl"):
+            if name not in self.plugins:
+                continue
+            options = cfg["plugins"][name]
+            identity = [
+                1,
+                options["provider"],
+                options["league"],
+                options["team_ids"],
+                cfg["timezone"],
+            ]
+            self.caches[name] = Cache(cfg, identity, validate_scores)
         self.owners = {}
         self.views = {}
         self.period = {}

@@ -19,6 +19,10 @@ The [astronomy slide](docs/roadmap/astronomy.md) follows weather alerts in the e
 
 [RSS and Atom headlines](docs/roadmap/news.md) are available after astronomy. [Enable news](README.md#optional-news-headlines) to include the slide.
 
+## Sports
+
+Independent [MLB and NFL slides](docs/roadmap/sports.md) follow news. See [scoreboard configuration](README.md#optional-sports-scoreboards).
+
 ## Later releases
 
-Add plugins individually with fixtures and provider reviews. Candidates include favorite-team scores and schedules, stock watchlists, CoinGecko cryptocurrency prices, ICS calendars and MQTT sensors or custom messages. Evaluate provider terms, credentials and rate limits before each integration. Expand framebuffer formats as additional devices become available.
+Add plugins individually with fixtures and provider reviews. Candidates include stock watchlists, CoinGecko cryptocurrency prices, ICS calendars and MQTT sensors or custom messages. Evaluate provider terms, credentials and rate limits before each integration. Expand framebuffer formats as additional devices become available.

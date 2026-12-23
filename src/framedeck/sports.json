@@ -1,0 +1,30 @@
+{
+  "totalGames": 3,
+  "dates": [{"games": [
+    {
+      "gamePk": 1, "gameDate": "2026-12-18T17:05:00Z",
+      "status": {"abstractGameState": "Live", "detailedState": "In Progress"},
+      "linescore": {"currentInning": 10, "inningHalf": "Bottom"},
+      "teams": {
+        "away": {"team": {"id": 158, "name": "Milwaukee Brewers"}, "score": 3},
+        "home": {"team": {"id": 112, "name": "Chicago Cubs"}, "score": 3}
+      }
+    },
+    {
+      "gamePk": 2, "gameDate": "2026-12-19T19:10:00Z",
+      "status": {"abstractGameState": "Preview", "detailedState": "Scheduled"},
+      "teams": {
+        "away": {"team": {"id": 158, "name": "Milwaukee Brewers"}},
+        "home": {"team": {"id": 116, "name": "Detroit Tigers"}}
+      }
+    },
+    {
+      "gamePk": 3, "gameDate": "2026-12-17T16:00:00Z",
+      "status": {"abstractGameState": "Final", "detailedState": "Final"},
+      "teams": {
+        "away": {"team": {"id": 138, "name": "St. Louis Cardinals"}, "score": 5},
+        "home": {"team": {"id": 158, "name": "Milwaukee Brewers"}, "score": 0}
+      }
+    }
+  ]}]
+}

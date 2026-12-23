@@ -76,12 +76,44 @@ Use one to eight distinct, direct HTTPS URLs for RSS 2.0 or Atom feeds. The labe
 
 The example checks each feed every 900 seconds. The three newest distinct headlines appear with their source and age. In combined mode, healthy feeds get priority over cached fallback rows. If a feed fails, its last successful headlines can fill remaining space and carry a Cached label. Each feed has its own cache and retry schedule. Set max_age_hours to a positive whole number to change the 72-hour cutoff. Undated entries appear after dated entries and expire relative to when first seen.
 
+## Optional sports scoreboards
+
+Enable `plugins.sports.enabled` for MLB and `plugins.nfl.enabled` for NFL independently. On an existing installation add the corresponding plugin settings and slides from the [example](config/framedeck.example.yaml). Both are off by default. Each scoreboard displays for 15 seconds after news and refreshes every five minutes. Times use the configured local zone. Scores may be delayed. The footer shows the last successful fetch.
+
+With one favorite, each slide shows up to three games, prioritizing live play and including a recent result when available. With two or three favorites, the slide chooses one game per team and combines shared matchups. Visitors appear above the home team. Preview the full rotation with fictional results.
+
+```sh
+mkdir -p exports
+sed -e '/^  sports:$/,+1s/enabled: false/enabled: true/' -e '/^  nfl:$/,+1s/enabled: false/enabled: true/' -e '/^  news:$/,+1s/enabled: false/enabled: true/' config/framedeck.example.yaml > exports/sports-demo.yaml
+PYTHONPATH=src python3 -m framedeck --demo -c exports/sports-demo.yaml --export exports/sports
+```
+
+### MLB scoreboard
+
+The example follows Milwaukee (158). Set `team_ids` to one through three distinct [MLB IDs](https://statsapi.mlb.com/api/v1/teams?sportId=1). The normal schedule spans yesterday through three days ahead. If empty, FrameDeck checks the next 120 days for upcoming games.
+
+![Synthetic Brewers schedule](tests/golden/sports.png)
+
+The replaceable adapter uses the [MLB schedule endpoint](https://github.com/toddrob99/MLB-StatsAPI/wiki/Endpoints#endpoint-schedule) without a key. The example polls every five minutes. This is a project default, not a guaranteed service quota. Keep use personal, noncommercial and non-bulk under [MLBAM's data terms](https://gdx.mlb.com/components/copyright.txt). The endpoint can change.
+
+### NFL scoreboard
+
+The example uses the unofficial [ESPN team schedule](https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/9/schedule) for Green Bay (9). No key is required. Each team uses one request per refresh. The endpoint and season coverage may change. Use the provider's own team IDs when switching providers.
+
+![Synthetic Packers schedule](tests/golden/nfl.png)
+
+For the alternative provider, set `provider: balldontlie` and replace the ESPN IDs with [BALLDONTLIE IDs](https://nfl.balldontlie.io/#get-all-teams). Store your [API key](https://app.balldontlie.io/) outside YAML and version control.
+
+For the installed service, use `sudoedit /etc/framedeck/framedeck.env` to add a line of the form `BALLDONTLIE_API_KEY=your-key`. Keep the file root-owned with mode 0600. Restart the service after updating the environment and configuration. Without the key, this adapter makes no request and reports MissingNFLKey in the journal. Cached games remain available with a stale indicator after a failed refresh.
+
+The adapter batches favorites from eight days ago through sixteen days ahead, including preseason and playoffs. It displays the provider's game status, local kickoff or final result. Scores are periodic snapshots and may be delayed. See [provider terms](https://www.balldontlie.io/terms).
+
 ## Configure live data
 
 Copy [the example](config/framedeck.example.yaml) to config/framedeck.yaml. Replace the coordinates, location, timezone and placeholder contact in user_agent. Use a writable cache_dir such as ~/.cache/framedeck for a desktop user. Remove --demo and specify the private file for live data. Live PNG export waits for one fetch per source. The rotating dashboard refreshes in the background.
 
 - Version 1 supports the legacy theme and a fixed 480×320 canvas. Use display.backend **framebuffer** or **preview**. CLI preview and export override the device setting.
-- The ordered slides list enables views. Disable astronomy, news, clock and system for the original four pages. Copy legacy slide_seconds to each duration_seconds. Move framebuffer to display.device. Keep the original legacy/config.json private and unmodified.
+- The ordered slides list enables views. Disable astronomy, news, sports, nfl, clock and system for the original four pages. Copy legacy slide_seconds to each duration_seconds. Move framebuffer to display.device. Keep the original legacy/config.json private and unmodified.
 - Positive integer duration_seconds sets time on screen. refresh_seconds controls data sampling even while hidden. Shared weather sources use the shortest requested interval. Clock refreshes align to wall time, so use 60 for minute precision. Set world_zones to one through four IANA zone names.
 - Weather alerts default to always visible. Use visible_when: active_alerts to show only unexpired alerts. Remove interrupt for strict rotation. Fresh matching events can interrupt once per revision per session. Stale reports never interrupt. This is a periodic information display and should not be relied on for emergency warnings.
 - NWS needs a contact user agent and a supported US location. No key is needed for these plugins. Keep future credentials in a restricted environment file outside the repository. Exported images and HTML can contain personal information.

@@ -2,6 +2,8 @@ import json, logging
 from pathlib import Path
 from .plugins.local import Linux, Local
 from .plugins.weather import Weather
+from .plugins.sports import MLB, Sports
+from .plugins.nfl import NFL, ESPN
 from .plugins.nws import NWS
 from .plugins.news import News, FeedProvider
 from .plugins.astronomy import Astronomy, SpaceWeather
@@ -29,10 +31,17 @@ def discover(cfg, demo):
                 "system": Local,
                 "astronomy": Astronomy,
                 "news": News,
+                "sports": Sports,
+                "nfl": Sports,
             }[name]
             plugins[name] = factory(options)
             if name == "astronomy" and plugins[name].space_weather:
                 providers[name] = SpaceWeather(demo)
+            if name == "sports":
+                providers[name] = MLB(options, demo)
+            if name == "nfl":
+                adapter = ESPN if options["provider"] == "espn" else NFL
+                providers[name] = adapter(options, demo)
             if name == "news":
                 providers[name] = FeedProvider(plugins[name].feeds, demo, plugins[name].per_feed)
             if name == "weather":

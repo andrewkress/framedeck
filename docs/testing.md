@@ -8,7 +8,7 @@ PYTHONPATH=src python3 tests/smoke.py
 systemd-analyze verify deploy/framedeck.service
 ```
 
-The smoke test runs one accelerated demo rotation with an in-memory writer, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and demo.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
+The smoke test runs one accelerated eight-slide demo rotation with an in-memory writer, verifies astronomy follows weather alerts, measures encoder time and samples real Linux metrics. Reference PNGs were generated with Pillow 13.0.0 and DejaVu Sans on Debian. Only run tests/baseline.py when deliberately reviewing all reference images and demo.json. Font rasterization can vary between distributions. The following checklist includes future coverage and manual acceptance criteria. Default tests run headlessly with temporary directories, fake clocks and injected transports. Fail unexpected network and device access.
 
 ## Automated checks
 
@@ -27,3 +27,10 @@ Before moving drawing code, load the legacy module read-only without calling mai
 On the target Pi, run one writer at a time. Compare identical alternating demo pages under legacy and FrameDeck over at least 30 transitions. Record median and p95 render, encode and mmap-copy times separately, CPU and peak RSS. Use external video to measure first-to-last visible row changes. Verify colors, orientation, clipping and absence of incremental Python row writes. Report residual sweep separately from software speedup.
 
 Cold boot through systemd without a desktop, first with no network or cache, then with a populated cache. Restore connectivity, verify refresh and interrupt behavior, restart and stop cleanly. Run overnight and check memory, missed deadlines, cache growth and journal errors. Record hardware results before release.
+
+## Astronomy references
+
+- Check [Chicago, March 2026](https://www.timeanddate.com/sun/usa/chicago?month=3&year=2026) on both sides of the spring clock change. Allow two minutes for the approximate solar model. Compare [Tromsø in June](https://www.timeanddate.com/sun/norway/tromso?month=6&year=2026) and [December](https://www.timeanddate.com/sun/norway/tromso?month=12&year=2026) for continuous daylight and darkness.
+- The model uses [USNO approximate solar coordinates](https://aa.usno.navy.mil/faq/sun_approx) and a −0.833° solar-center altitude. It brackets crossings at two-minute intervals, so very brief grazing events near the polar circles may be missed.
+- Compare the four December 2026 [USNO phase instants](https://aa.usno.navy.mil/calculated/moon/phases?year=2026) against the simplified lunar phase formula from Jean Meeus, Astronomical Algorithms, chapter 48. Allow two percentage points for illumination at each primary phase. Names use a six-degree window on each side of the primary phase.
+- Simulate missing, invalid, out-of-order and expired NOAA estimates, then confirm the rest of the slide still renders. Verify that disabling space weather never creates the provider.

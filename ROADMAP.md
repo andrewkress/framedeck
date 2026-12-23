@@ -11,6 +11,10 @@ Review [architecture decisions](ARCHITECTURE.md#review-before-distribution), [pl
 3. [Acceptance checklist](docs/roadmap/03-plugins.md) — Migrate all four NWS views and verify parity. Add local and world clocks, then Linux system monitoring. Verify offline recovery and resource usage.
 4. [Acceptance checklist](docs/roadmap/04-release.md) — Ship the systemd unit, installation and rollback instructions, license and tested sample configuration after the Pi acceptance run.
 
+## Astronomy
+
+The [astronomy slide](docs/roadmap/astronomy.md) follows weather alerts in the example configuration. Existing installations need the [configuration update](README.md#astronomy-slide).
+
 ## Later releases
 
-Add plugins individually with fixtures and provider reviews. Candidates include favorite-team scores and schedules, stock watchlists, CoinGecko cryptocurrency prices, RSS news, astronomy (moon phases, sunrise, sunset and space weather), ICS calendars and MQTT sensors or custom messages. Evaluate provider terms, credentials and rate limits before each integration. Expand framebuffer formats as additional devices become available.
+Add plugins individually with fixtures and provider reviews. Candidates include favorite-team scores and schedules, stock watchlists, CoinGecko cryptocurrency prices, RSS news, ICS calendars and MQTT sensors or custom messages. Evaluate provider terms, credentials and rate limits before each integration. Expand framebuffer formats as additional devices become available.

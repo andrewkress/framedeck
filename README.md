@@ -1,6 +1,6 @@
 # FrameDeck v0.1
 
-FrameDeck rotates seven 480×320 slides on a Linux RGB565 framebuffer. The weather plugin uses the National Weather Service for current conditions, six hourly periods, daily highs and lows, and local alerts. The clock shows local time and up to four world cities. The system monitor samples CPU, memory, disk, temperature and uptime.
+FrameDeck defaults to eight 480×320 slides on a Linux RGB565 framebuffer. The weather plugin uses the National Weather Service for current conditions, six hourly periods, daily highs and lows, and local alerts. The clock shows local time and up to four world cities. The system monitor samples CPU, memory, disk, temperature and uptime. After weather alerts, a 15-second astronomy slide shows local daylight, the lunar phase and space weather.
 
 ## Try the demo
 
@@ -11,18 +11,46 @@ sudo apt install python3-pil python3-numpy python3-requests python3-yaml fonts-d
 PYTHONPATH=src python3 -m framedeck -c config/framedeck.example.yaml --demo --export exports
 ```
 
-Open **exports/index.html** in a browser. It cycles through seven snapshots at the configured durations. Use the arrow keys or buttons to skip ahead. The page embeds the PNGs and works offline. Re-export to refresh its contents. Each PNG is also saved separately. Export includes hidden slides for inspection and overwrites matching files.
+Open **exports/index.html** in a browser. It cycles through eight snapshots at the configured durations. Use the arrow keys or buttons to skip ahead. The page embeds the PNGs and works offline. Re-export to refresh its contents. Each PNG is also saved separately. Export includes hidden slides for inspection and overwrites matching files.
 
 For a running desktop window, install python3-tk and python3-pil.imagetk and use **--preview** in place of **--export exports**. Escape closes the window. The GUI is optional. On other systems with Python 3.11+ and Tk available, install with `python3 -m pip install .` in a virtual environment and use `framedeck` instead of `PYTHONPATH=src python3 -m framedeck`.
 
 Demo uses a fixed Chicago weather fixture, synthetic system metrics and a clock starting at 2 PM Central on December 18, 2026. It never calls NWS or writes live caches.
+
+## Astronomy slide
+
+The [example YAML](config/framedeck.example.yaml) places `astronomy.sky` between `weather.alerts` and `clock.local`. Existing configurations keep their slide order until you add the astronomy plugin block and slide entry. Restart FrameDeck to apply changes.
+
+You can turn any plugin or slide off with `enabled: false`. Omitted switches default to true. Disabled entries are still validated. Keep at least one active slide. Turning off weather leaves its configured location available to astronomy without starting the weather provider.
+
+### Preview without the Pi
+
+```sh
+PYTHONPATH=src python3 -m framedeck --demo -c config/framedeck.example.yaml --export exports/astronomy
+```
+
+Open **exports/astronomy/index.html**. The Moon and daylight estimates use the demo clock. The space-weather reading is synthetic.
+
+![Astronomy slide using Chicago coordinates](tests/golden/astronomy.png)
+
+### Location and accuracy
+
+The slide inherits weather coordinates and location_name. To use a different location or omit the weather configuration, specify latitude, longitude and optionally location_name under astronomy. Use east-positive longitude and set the dashboard timezone to the corresponding IANA zone.
+
+Sunrise, sunset, daylight duration and Moon illumination are calculated locally. Daylight updates at local midnight. Times assume a level horizon and standard atmospheric refraction. Terrain, elevation and atmospheric conditions can shift actual events. The moon graphic uses a conventional hemisphere orientation and shows approximate illumination. It does not predict the disk's exact tilt in the sky. See [reference checks](docs/testing.md#astronomy-references).
+
+### Space weather
+
+The optional footer shows [NOAA SWPC's estimated planetary Kp](https://www.swpc.noaa.gov/products/planetary-k-index), a unitless 0–9 measure of geomagnetic activity over a three-hour interval. The timestamp is the estimate time in the dashboard timezone. This global index alone cannot predict aurora visibility at your location.
+
+The example polls the public [NOAA feed](https://services.swpc.noaa.gov/json/planetary_k_index_1m.json) every five minutes with no credentials. Set refresh_seconds on astronomy.sky to change that cadence. The last successful estimate stays cached. The display replaces its value with Stale on a failed refresh or once it reaches space_weather.max_age_minutes (15 by default). Set `plugins.astronomy.space_weather.enabled` to false to remove the footer and run this plugin entirely offline.
 
 ## Configure live data
 
 Copy [the example](config/framedeck.example.yaml) to config/framedeck.yaml. Replace the coordinates, location, timezone and placeholder contact in user_agent. Use a writable cache_dir such as ~/.cache/framedeck for a desktop user. Remove --demo and specify the private file for live data. Live PNG export waits for one fetch per source. The rotating dashboard refreshes in the background.
 
 - Version 1 supports the legacy theme and a fixed 480×320 canvas. Use display.backend **framebuffer** or **preview**. CLI preview and export override the device setting.
-- The ordered slides list enables views. Remove clock and system entries for the original four pages. Copy legacy slide_seconds to each duration_seconds. Move framebuffer to display.device. Keep the original legacy/config.json private and unmodified.
+- The ordered slides list enables views. Disable astronomy, clock and system for the original four pages. Copy legacy slide_seconds to each duration_seconds. Move framebuffer to display.device. Keep the original legacy/config.json private and unmodified.
 - Positive integer duration_seconds sets time on screen. refresh_seconds controls data sampling even while hidden. Shared weather sources use the shortest requested interval. Clock refreshes align to wall time, so use 60 for minute precision. Set world_zones to one through four IANA zone names.
 - Weather alerts default to always visible. Use visible_when: active_alerts to show only unexpired alerts. Remove interrupt for strict rotation. Fresh matching events can interrupt once per revision per session. Stale reports never interrupt. This is a periodic information display and should not be relied on for emergency warnings.
 - NWS needs a contact user agent and a supported US location. No key is needed for these plugins. Keep future credentials in a restricted environment file outside the repository. Exported images and HTML can contain personal information.

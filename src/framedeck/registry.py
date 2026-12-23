@@ -3,6 +3,7 @@ from pathlib import Path
 from .plugins.local import Linux, Local
 from .plugins.weather import Weather
 from .plugins.nws import NWS
+from .plugins.astronomy import Astronomy, SpaceWeather
 
 
 class Demo:
@@ -21,7 +22,15 @@ def discover(cfg, demo):
     for name in {s["id"].split(".")[0] for s in cfg["slides"]}:
         try:
             options = {**cfg["plugins"][name], "timezone": cfg["timezone"]}
-            plugins[name] = (Weather if name == "weather" else Local)(options)
+            factory = {
+                "weather": Weather,
+                "clock": Local,
+                "system": Local,
+                "astronomy": Astronomy,
+            }[name]
+            plugins[name] = factory(options)
+            if name == "astronomy" and plugins[name].space_weather:
+                providers[name] = SpaceWeather(demo)
             if name == "weather":
                 providers[name] = Demo() if demo else NWS(options)
             if name == "system":

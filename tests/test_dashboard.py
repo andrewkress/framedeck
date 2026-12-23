@@ -59,7 +59,7 @@ class Dashboard(unittest.TestCase):
     def test_export(self, get):
         engine = self.engine()
         export(engine, self.path)
-        self.assertEqual(len(list(self.path.glob("*.png"))), 7)
+        self.assertEqual(len(list(self.path.glob("*.png"))), 8)
         get.assert_not_called()
         self.assertIn("weather.current", (self.path / "index.html").read_text())
         for path in self.path.glob("*.png"):
@@ -104,7 +104,8 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(r.select(19, states), "weather.hourly")
         states["weather.daily"] = State(False)
         states["weather.alerts"] = State(False)
-        self.assertEqual(r.select(37, states), "clock.local")
+        self.assertEqual(r.select(37, states), "astronomy.sky")
+        self.assertEqual(r.select(52, states), "clock.local")
         self.assertIsNone(r.select(40, {}))
 
     def test_cache(self):
@@ -159,7 +160,7 @@ class Dashboard(unittest.TestCase):
                 except RuntimeError:
                     pass
             self.assertIsNotNone(e.tick())
-            self.assertEqual(e.rotation.active, "clock.local")
+            self.assertEqual(e.rotation.active, "astronomy.sky")
             self.assertNotIn("weather.daily", e.frames)
 
     def test_offline_restart(self):

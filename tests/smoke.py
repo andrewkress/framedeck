@@ -9,6 +9,9 @@ from timeit import repeat
 from PIL import Image
 
 cfg = load("config/framedeck.example.yaml")
+assert [s["id"] for s in cfg["slides"][3:6]] == [
+    "weather.alerts", "astronomy.sky", "clock.local"
+]
 for s in cfg["slides"]:
     s["duration_seconds"] = 1
 stop = threading.Event()
@@ -26,7 +29,7 @@ class Sink:
                 self.order.append(key)
                 print(key, flush=True)
                 break
-        if len(self.order) == 8:
+        if len(self.order) == len(engine.views) + 1:
             stop.set()
 
 
@@ -44,7 +47,7 @@ print(
     "median encode ms",
     statistics.median(repeat(lambda: encode(img), number=10, repeat=5)) * 100,
 )
-cfg["slides"] = cfg["slides"][-1:]
+cfg["slides"] = [s for s in cfg["slides"] if s["id"] == "system.summary"]
 cfg["slides"][0]["refresh_seconds"] = 1
 e = Engine(cfg, False)
 try:
